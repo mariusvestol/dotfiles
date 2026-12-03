@@ -2,6 +2,8 @@ btop
 build-essential
 can-utils
 curl
+dbus-bin
+dconf-cli
 device-tree-compiler
 dkms
 flameshot
@@ -16,7 +18,9 @@ guake
 latexmk
 libfuse2t64
 libpopt-dev
+neovim
 nodejs
+python3
 python3-pip
 python3-tk
 ripgrep
@@ -24,4 +28,10 @@ texlive-lang-european
 texlive-latex-base
 texlive-latex-extra
 texlive-latex-recommended
+tmux
+unzip
 wireshark
+wl-clipboard
+xclip
+xdg-desktop-portal
+xdg-desktop-portal-gnome

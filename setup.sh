@@ -1,151 +1,73 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
-THEME_DIR="$DOTFILES_DIR/.theme-repos"
+DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+DRY_RUN=false
+ASSUME_YES=false
+STEPS=(packages apps config themes gnome)
 
-echo "=== Linux Dotfiles Setup ==="
+usage() {
+    cat <<'EOF'
+Bruk: ./setup.sh [--only TRINN,...] [--dry-run] [--yes]
 
-# Kopier git config
-cp "$DOTFILES_DIR/config/.gitconfig" ~/.gitconfig
-echo "Git config installert."
+Trinn: packages, apps, config, themes, gnome (standard: alle)
+  --only config       Installer innstillinger uten sudo eller nedlasting.
+  --only packages    Installer apt-pakker, inkludert Neovim og tmux.
+  --only apps        Installer apper, glow, Snap-pakker og VS Code-temaer.
+  --only themes      Installer WhiteSur-temaer og bakgrunnsbilder.
+  --only gnome       Last inn GNOME-innstillinger i gjeldende brukers sesjon.
+  --dry-run          Vis planlagte endringer uten å utføre dem.
+  --yes              Last inn GNOME-innstillinger uten spørsmål.
+  --help             Vis denne hjelpen.
 
-# Installer Google Chrome
-if ! command -v google-chrome &>/dev/null; then
-    echo ""
-    echo "--- Installerer Google Chrome ---"
-    wget -O /tmp/google-chrome.deb "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
-    sudo apt install -y /tmp/google-chrome.deb
-    rm /tmp/google-chrome.deb
-    echo "Google Chrome installert."
-fi
-
-# Installer VS Code
-if ! command -v code &>/dev/null; then
-    echo ""
-    echo "--- Installerer VS Code ---"
-    wget -O /tmp/vscode.deb "https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64"
-    sudo apt install -y /tmp/vscode.deb
-    rm /tmp/vscode.deb
-    echo "VS Code installert."
-fi
-
-# VS Code: auto dark/light theme
-echo ""
-echo "--- Konfigurerer VS Code dark/light mode ---"
-VSCODE_SETTINGS="$HOME/.config/Code/User/settings.json"
-mkdir -p "$(dirname "$VSCODE_SETTINGS")"
-if [ -f "$VSCODE_SETTINGS" ]; then
-    # Legg til auto color scheme-innstillinger via python
-    python3 -c "
-import json, sys
-with open('$VSCODE_SETTINGS', 'r') as f:
-    s = json.load(f)
-s['window.autoDetectColorScheme'] = True
-s['workbench.preferredLightColorTheme'] = 'Orange Light'
-s['workbench.preferredDarkColorTheme'] = 'Orange Juice Theme'
-s.pop('workbench.colorTheme', None)
-with open('$VSCODE_SETTINGS', 'w') as f:
-    json.dump(s, f, indent=4)
-"
-else
-    cat > "$VSCODE_SETTINGS" <<'EOJSON'
-{
-    "window.autoDetectColorScheme": true,
-    "workbench.preferredLightColorTheme": "Orange Light",
-    "workbench.preferredDarkColorTheme": "Orange Juice Theme"
+Kjør som vanlig bruker. Sudo brukes bare ved pakkeinstallasjon.
+EOF
 }
-EOJSON
-fi
-echo "VS Code dark/light mode konfigurert."
 
-# Installer Slack
-if ! command -v slack &>/dev/null; then
-    echo ""
-    echo "--- Installerer Slack ---"
-    wget -O /tmp/slack.deb "https://downloads.slack-edge.com/desktop-releases/linux/x64/4.41.105/slack-desktop-4.41.105-amd64.deb"
-    sudo apt install -y /tmp/slack.deb
-    rm /tmp/slack.deb
-    echo "Slack installert."
-fi
-
-# Installer Spotify
-if ! command -v spotify &>/dev/null; then
-    echo ""
-    echo "--- Installerer Spotify ---"
-    curl -sS https://download.spotify.com/debian/pubkey_C85668DF69375001.gpg | sudo gpg --dearmor --yes -o /etc/apt/trusted.gpg.d/spotify.gpg
-    echo "deb http://repository.spotify.com stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list
-    sudo apt update && sudo apt install -y spotify-client
-    echo "Spotify installert."
-fi
-
-# Installer apt-pakker
-echo ""
-echo "--- Installerer apt-pakker ---"
-xargs -a "$DOTFILES_DIR/linux/packages.txt" sudo apt install -y
-
-# Installer pakker fra snaps.txt via apt
-echo ""
-echo "--- Installerer pakker fra snaps.txt via apt ---"
-xargs -a "$DOTFILES_DIR/linux/snaps.txt" sudo apt install -y
-
-# WhiteSur macOS Sonoma-tema
-echo ""
-echo "--- Installerer WhiteSur macOS Sonoma-tema ---"
-mkdir -p "$THEME_DIR"
-
-# GTK-tema
-if [ ! -d "$THEME_DIR/WhiteSur-gtk-theme" ]; then
-    git clone https://github.com/vinceliuice/WhiteSur-gtk-theme.git "$THEME_DIR/WhiteSur-gtk-theme"
-fi
-"$THEME_DIR/WhiteSur-gtk-theme/install.sh" -l -N glassy
-"$THEME_DIR/WhiteSur-gtk-theme/tweaks.sh" -F -c Light
-
-# Ikon-tema
-if [ ! -d "$THEME_DIR/WhiteSur-icon-theme" ]; then
-    git clone https://github.com/vinceliuice/WhiteSur-icon-theme.git "$THEME_DIR/WhiteSur-icon-theme"
-fi
-"$THEME_DIR/WhiteSur-icon-theme/install.sh"
-
-# Cursor-tema
-if [ ! -d "$THEME_DIR/WhiteSur-cursors" ]; then
-    git clone https://github.com/vinceliuice/WhiteSur-cursors.git "$THEME_DIR/WhiteSur-cursors"
-fi
-"$THEME_DIR/WhiteSur-cursors/install.sh"
-
-# Wallpapers
-if [ ! -d "$THEME_DIR/WhiteSur-wallpapers" ]; then
-    git clone https://github.com/vinceliuice/WhiteSur-wallpapers.git "$THEME_DIR/WhiteSur-wallpapers"
-fi
-"$THEME_DIR/WhiteSur-wallpapers/install-gnome-backgrounds.sh"
-
-echo "WhiteSur-tema installert."
-
-# Sett tema via gsettings
-echo ""
-echo "--- Setter GNOME-tema ---"
-gsettings set org.gnome.desktop.interface gtk-theme 'WhiteSur-Light'
-gsettings set org.gnome.desktop.interface icon-theme 'WhiteSur'
-gsettings set org.gnome.desktop.interface cursor-theme 'WhiteSur-cursors'
-gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
-
-# Tastatur: swap Alt/Cmd(Super) og Ctrl/Alt
-gsettings set org.gnome.desktop.input-sources xkb-options "['ctrl:swap_lalt_lctl', 'altwin:swap_alt_win']"
-
-# GNOME extensions
-echo ""
-echo "--- GNOME extensions ---"
-echo "Installer disse via Extension Manager:"
-cat "$DOTFILES_DIR/linux/gnome-extensions.txt"
-
-# Last inn GNOME-innstillinger
-echo ""
-read -p "Vil du laste inn GNOME-innstillinger (dock, blur, tastatur, osv.)? [j/N] " svar
-if [ "$svar" = "j" ] || [ "$svar" = "J" ]; then
-    dconf load /org/gnome/desktop/ < "$DOTFILES_DIR/gnome/desktop.dconf"
-    dconf load /org/gnome/shell/ < "$DOTFILES_DIR/gnome/shell.dconf"
-    echo "GNOME-innstillinger lastet inn."
+while (($#)); do
+    case "$1" in
+        --only)
+            [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || { usage >&2; exit 2; }
+            IFS=',' read -r -a STEPS <<< "$2"
+            shift 2
+            ;;
+        --dry-run) DRY_RUN=true; shift ;;
+        --yes) ASSUME_YES=true; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) printf 'Ukjent argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+for step in "${STEPS[@]}"; do
+    case "$step" in
+        packages|apps|config|themes|gnome) ;;
+        *) printf 'Ukjent trinn: %s\n' "$step" >&2; exit 2 ;;
+    esac
+done
+if ((EUID == 0)) && ! "$DRY_RUN"; then
+    printf 'Kjør scriptet som vanlig bruker, uten sudo.\n' >&2
+    exit 1
 fi
 
-echo ""
-echo "=== Ferdig! Logg ut og inn igjen for at alt skal ta effekt. ==="
+# shellcheck source=scripts/common.sh
+source "$DOTFILES_DIR/scripts/common.sh"
+# shellcheck source=scripts/packages.sh
+source "$DOTFILES_DIR/scripts/packages.sh"
+# shellcheck source=scripts/config.sh
+source "$DOTFILES_DIR/scripts/config.sh"
+# shellcheck source=scripts/desktop.sh
+source "$DOTFILES_DIR/scripts/desktop.sh"
+trap 'printf "Feil på linje %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+trap cleanup EXIT
+
+# Always run prerequisites before their consumers, regardless of --only order.
+for step in packages apps config themes gnome; do
+    selected=false
+    for requested in "${STEPS[@]}"; do
+        if [[ "$requested" == "$step" ]]; then selected=true; break; fi
+    done
+    if "$selected"; then
+        log "$step"
+        "setup_$step"
+    fi
+done
+log 'Ferdig. GNOME-endringer kan kreve utlogging og innlogging.'

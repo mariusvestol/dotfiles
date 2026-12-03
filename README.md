@@ -1,77 +1,156 @@
-# Dotfiles - Linux (Ubuntu) med macOS Sonoma-look
+# Dotfiles
 
-Automatisk oppsett av en fersk Ubuntu-installasjon med macOS Sonoma-utseende og alle verktøyene jeg bruker. Kjør ett script og alt er på plass.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, VS Code og GNOME med WhiteSur-tema.
+Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
+versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
-## Bruk
+## Kom i gang
 
 ```bash
 git clone https://github.com/mariusvestol/dotfiles.git
 cd dotfiles
+./setup.sh --dry-run
 ./setup.sh
 ```
 
-Scriptet spør om sudo-passord underveis. Etter at det er ferdig, logg ut og inn igjen for at alt skal ta effekt.
+Kjør som vanlig bruker. Scriptet bruker sudo til pakker og spør før
+GNOME-innstillinger importeres. Pakkeoppsettet retter seg mot Ubuntu 24.04;
+nedlasting av Chrome, VS Code, Slack og Spotify er satt opp for amd64.
+Utvidelser til GNOME installeres og aktiveres manuelt i Extension Manager.
 
-## Hva scriptet gjør
+## Kjør bare det du trenger
 
-### 1. Apper (installeres som .deb / apt)
-- **Google Chrome** - lastes ned direkte fra Google
-- **VS Code** - lastes ned direkte fra Microsoft
-- **Slack** - lastes ned direkte fra Slack
-- **Spotify** - legges til som apt-repo og installeres
-
-### 2. apt-pakker
-btop, git, ripgrep, wireshark, flameshot, guake, gnome-tweaks, LaTeX, nodejs, python3, build-essential, m.m.
-
-Se `linux/packages.txt` for full liste.
-
-### 3. Snap-apper
-- Blender
-- Todoist
-
-### 4. WhiteSur macOS Sonoma-tema
-Kloner og installerer automatisk:
-- **GTK-tema** - WhiteSur-Light med glassy topbar
-- **Ikoner** - WhiteSur icon theme
-- **Cursors** - WhiteSur cursors
-- **Wallpapers** - WhiteSur nord wallpapers
-
-### 5. GNOME-innstillinger
-Laster inn dconf-innstillinger for:
-- Dock i bunn (autohide, macOS-stil)
-- Vindu-knapper til venstre (close, minimize, maximize)
-- Norsk tastatur med Ctrl/Alt-swap
-- Blur-effekter og search light-snarvei (Alt+S)
-
-### 6. GNOME Extensions (manuelt)
-Disse må installeres manuelt via Extension Manager etter at scriptet er ferdig:
-- **Dash to Dock** - macOS-lignende dock
-- **Blur my Shell** - blur-effekter på shell og dock
-- **Search Light** - spotlight-lignende søk
-- **Compiz Magic Lamp Effect** - minimerings-animasjon
-- **Tiling Assistant** - vindushåndtering
-
-## Filstruktur
-
-```
-dotfiles/
-├── setup.sh                    # Hovedscript - kjør dette
-├── config/
-│   └── .gitconfig              # Git-bruker og innstillinger
-├── linux/
-│   ├── packages.txt            # apt-pakker (en per linje)
-│   ├── snaps.txt               # snap-pakker (en per linje)
-│   └── gnome-extensions.txt    # GNOME extensions-liste
-└── gnome/
-    ├── desktop.dconf           # GNOME desktop-innstillinger
-    └── shell.dconf             # GNOME shell/extensions-innstillinger
+```bash
+./setup.sh --only config --dry-run  # Se hvilke brukerfiler som endres
+./setup.sh --only config            # Koble til innstillingene, uten sudo/nett
+./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
+./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
+./setup.sh --only themes            # WhiteSur GTK, ikoner, markører og bakgrunner
+./setup.sh --only gnome             # Importer innstillinger i GNOME-sesjonen
+./setup.sh --only packages,config   # Flere trinn, i riktig rekkefølge
+./setup.sh --only gnome --yes        # Importer GNOME uten spørsmål
 ```
 
-## Tilpassing
+`config` krever Python 3 og Git. `packages`, `apps` og `themes` installerer
+nedlastingsverktøyene før de brukes. `--dry-run` oppretter ingen filer,
+installerer ingenting og endrer ingen innstillinger. Det sjekker hvilke
+programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 
-- Legg til/fjern pakker i `linux/packages.txt` eller `linux/snaps.txt`
-- Eksporter dine egne GNOME-innstillinger med:
-  ```bash
-  dconf dump /org/gnome/desktop/ > gnome/desktop.dconf
-  dconf dump /org/gnome/shell/ > gnome/shell.dconf
-  ```
+## Hva som lagres
+
+| Del | I repoet | Installeres til |
+| --- | --- | --- |
+| Neovim | `config/nvim/` | `~/.config/nvim` (symlenke) |
+| tmux | `config/tmux/tmux.conf` | `~/.tmux.conf` (symlenke) |
+| glow | `config/glow/` | `~/.config/glow` (symlenke) |
+| Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
+| VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
+| GNOME | `gnome/*.dconf` | Valgte desktop- og extension-innstillinger |
+
+`XDG_CONFIG_HOME` og `XDG_STATE_HOME` respekteres. En eksisterende Snap-installasjon
+av glow får også en kopi av innstillingene i `~/snap/glow/current/.config/glow/`.
+Kjør `--only config` igjen etter endringer i glow-filen for å oppdatere Snap-kopien.
+Nye glow-installasjoner bruker [Charms apt-repo](https://github.com/charmbracelet/glow#installation).
+
+Neovim-oppsettet inkluderer Telescope, filpanel, Git-graf, C/C++ med clangd,
+Markdown-visning og Kanagawa som følger lys/mørk systemmodus. Se
+[Neovim-veiledningen](config/nvim/README.md) for hurtigtaster og pluginoppsett.
+Første oppstart trenger nett for å hente pluginene. `:Lazy restore` bruker
+revisjonene i `lazy-lock.json`. Mason henter clangd ved første C/C++-oppstart.
+
+Tmux aktiverer RGB-farger i GNOME Terminal. Glow bruker automatisk fargetema
+og linjebredde 80. VS Code bruker Orange Light og Orange Juice Theme.
+
+## Eksisterende innstillinger og sikkerhetskopier
+
+Når `config` erstatter en fil eller mappe med en symlenke, flyttes originalen
+først til `~/.local/state/dotfiles/backups/<tidspunkt>-<prosess>/`.
+Det gjelder også hele `.git`-mappen hvis Neovim-konfigurasjonen allerede er
+et separat Git-repo. Den opprinnelige absolutte stien beholdes under backupmappen.
+Gjentatt kjøring beholder riktige symlenker og oppretter ingen unødvendige kopier.
+
+Eksisterende Git-identitet, aliaser, signering og andre Git-innstillinger beholdes.
+VS Code-filen leses som JSONC, slik at kommentarer og avsluttende komma er tillatt.
+Andre innstillingsverdier beholdes. Hvis temaverdiene må endres, lagres en
+sikkerhetskopi før filen skrives som formatert JSON; kommentarer følger med i
+sikkerhetskopien. Ugyldig JSONC stopper `config` før de andre brukerfilene endres.
+
+For å angre en symlenke: fjern selve lenken og flytt originalen tilbake fra
+stien som ble skrevet ut. Eksempel for standardplasseringen til Neovim:
+
+```bash
+# Erstatt BACKUP med riktig mappe fra installasjonsloggen.
+unlink ~/.config/nvim
+mv "BACKUP$HOME/.config/nvim" ~/.config/nvim
+```
+
+WhiteSur bruker sine egne installasjonsscript og endrer også temaressurser,
+blant annet GTK4- og Firefox-styling. Disse endringene dekkes ikke av
+sikkerhetskopien for `config`.
+
+## Pakker og GNOME
+
+- `linux/packages.txt`: apt-pakker, én per linje.
+- `linux/snaps.txt`: Snap-pakker, én per linje med eventuelle flagg.
+- `config/vscode/extensions.txt`: VS Code-utvidelser, én ID per linje.
+- `linux/gnome-extensions.txt`: GNOME-utvidelser som installeres manuelt.
+
+Pakkelistene støtter tomme linjer og kommentarer med `#`.
+Chrome og VS Code hentes fra leverandørene, Slack via lenken til siste deb-utgave.
+Spotify og glow bruker egne apt-nøkler avgrenset med `signed-by`.
+Eksisterende apper beholdes, også dersom de allerede er installert med Snap.
+Blender og Todoist installeres med Snap.
+
+GNOME-filene inneholder et utvalg av innstillingene: tema, norske taster,
+tastemodifikatorer, dock, blur og hurtigtaster. App-grupper fra Vivado,
+varslingshistorikk, skjermtilkoblinger og automatisk deaktivering av hvilemodus
+inngår ikke. Aktive utvidelser endres heller ikke av importen.
+Installer og aktiver Dash to Dock før du deaktiverer Ubuntu Dock.
+
+Bakgrunnsstiene i `desktop.dconf` er relative til
+`~/.local/share/backgrounds/`, slik WhiteSur installerer dem.
+Scriptet gjør dem om til URI-er for den aktuelle brukeren før import.
+Manglende bakgrunner lar de eksisterende bildevalgene stå, og dock-favoritter
+velges bare blant installerte `.desktop`-filer, med støtte for deb- og Snap-navn.
+**Bruk `setup.sh --only gnome` for import**, slik at disse tilpasningene utføres.
+
+Før import lagres begge eksisterende dconf-grenene under backupmappens `gnome/`.
+For å gjenopprette nøyaktig den tidligere tilstanden, nullstill først de to
+berørte grenene og last deretter inn sikkerhetskopiene:
+
+```bash
+dconf reset -f /org/gnome/desktop/
+dconf reset -f /org/gnome/shell/
+dconf load /org/gnome/desktop/ < BACKUP/gnome/desktop.dconf
+dconf load /org/gnome/shell/ < BACKUP/gnome/shell.dconf
+```
+
+## Videre endringer
+
+Etter `./setup.sh --only config` går endringer i Neovim, tmux og vanlig glow
+rett inn i repoet via symlenkene. Repoet må derfor bli liggende på samme sted.
+
+```bash
+git diff
+git add config/ linux/ gnome/ scripts/ setup.sh README.md
+git commit -m "Oppdater innstillinger"
+git push
+```
+
+Ved nye GNOME-innstillinger: eksporter med `dconf dump /org/gnome/desktop/`
+eller `dconf dump /org/gnome/shell/`, og flytt bare de relevante nøklene inn i
+repoets filer. Behold relative bakgrunnsstier og utelat maskin- og apphistorikk.
+Ikke legg inn tokens, SSH-nøkler eller innloggingsdata fra andre konfigurasjonsmapper.
+
+## Kontroller
+
+```bash
+./scripts/check.sh
+```
+
+Kontrollene sjekker Bash-syntaks, ShellCheck når installert, Lua-syntaks og
+deling av Neovim-vinduer når Neovim er installert, og tester JSONC, sikkerhetskopier, symlenker,
+gjentatt kjøring, Snap-flagg og GNOME-stier. Testene bruker midlertidige mapper
+og erstatter nettverk/pakkeinstallasjon med testkommandoer. GitHub Actions kjører
+kontrollene på Ubuntu 24.04. Full installasjon med apt, Snap og GNOME må fortsatt
+testes på en fersk maskin eller VM.
