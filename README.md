@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Music, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Codex CLI, Music, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -29,7 +29,8 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Music, Neovim, glow, btop, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**.
+Dette oppdaterer **Music, Neovim, tmux, glow, btop, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**,
+og installerer **Codex CLI** hvis det mangler.
 Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
 WhiteSur-ikoner, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
 kjøres ikke på nytt. Programmene Neovim,
@@ -42,6 +43,8 @@ Du kan også velge én eller flere deler:
 ./update.sh --only dock
 ./update.sh --only nvim,glow,btop
 ./update.sh --only terminal
+./update.sh --only tmux
+./update.sh --only codex
 ./update.sh --only flameshot
 ./update.sh --only tailscale
 ./update.sh --only flameshot,tailscale
@@ -65,6 +68,7 @@ Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
 ./setup.sh --only music             # Din Music-fork fra main og nødvendige pakker
+./setup.sh --only codex             # Codex CLI hvis det mangler; beholder eksisterende installasjon
 ./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
 ./setup.sh --only themes            # Alias for rice
 ./setup.sh --only gnome             # Importer øvrige GNOME-innstillinger
@@ -90,9 +94,10 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | glow | `config/glow/` | `~/.config/glow` og eventuell Snap-mappe (kopier) |
 | btop | `config/btop/` | `~/.config/btop` (kopier, uten logger) |
 | Temabytte | `config/bin/`, `config/systemd/user/` | `~/.local/bin/` og systemd-brukertjenester |
-| Terminal | `gnome/terminal.dconf` | Lys, mørk og automatisk profil; eksisterende profiler beholdes |
+| Terminal | `gnome/terminal.dconf` | Automatisk temabytte også i gamle Orange Justise-faner; faste lys/mørk-valg beholdes |
 | Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og fysisk venstre `Alt+Shift+S` (`Ctrl+Shift+S` i GNOME) |
 | Tailscale | `scripts/tailscale.sh` | Offisiell apt-pakke og systemtjenesten `tailscaled` |
+| Codex CLI | `scripts/codex.sh`, `scripts/install-codex.py` | `~/.local/bin/codex` hvis Codex ikke allerede er installert |
 | Music | Separat `gnome-music`-repo, grenen `main` | Din Music-app, med kø, equalizer og egne fargeinnstillinger |
 | Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK, Chrome, GDM-innlogging, bakgrunnspar og Revolve Glitch-boot-tema |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
@@ -111,14 +116,26 @@ tilpasset oransje/grått lyst tema med Kanagawa Wave i mørk modus. Se
 Første oppstart trenger nett for å hente pluginene. `:Lazy restore` bruker
 revisjonene i `lazy-lock.json`. Mason henter clangd ved første C/C++-oppstart.
 
-Tmux aktiverer RGB-farger i GNOME Terminal. Glow bruker `light-orange.json` i
+Tmux-konfigurasjonen er kopiert fra `~/.tmux.conf` på denne PC-en. Den aktiverer
+mus for scrolling, valg av paneler/vinduer og endring av panelstørrelse, og laster
+RGB-støtten fra `~/.config/nvim/tmux-colors.conf`, som også ligger i repoet.
+`./update.sh` inkluderer nå tmux. Oppdateringen sikkerhetskopierer den gamle filen
+og laster konfigurasjonen inn i gjeldende tmux-server uten å avslutte sesjonene.
+Hold **Shift** inne ved musebruk for terminalens vanlige tekstmarkering; uten Shift
+håndteres musen av tmux eller programmet som kjører i panelet.
+
+Glow bruker `light-orange.json` i
 lys modus, mørkt standardtema i mørk modus og linjebredde 80. Btop bruker
 `nvim-orange-light` / `nvim-wave-dark`. Tjenesten `terminal-theme-switch.service`
 følger GNOME og oppdaterer begge programmene, også inne i tmux. Den oppdaterer
-fargene i terminalprofilen **Orange Justise (automatisk)**, som settes som standard.
-Etter første oppdatering åpner du et nytt terminalvindu, eller velger denne profilen
-for en eksisterende fane. Deretter følger også åpne terminaler lys/mørk-bytte.
-De to faste profilene beholdes for manuelt valg. Skriften er Ubuntu Sans Mono 13;
+fargene i **Orange Justise (automatisk)**, som settes som standard, og i de to
+eldre Orange Justise-profilene. Dermed følger også allerede åpne terminalvinduer
+og faner systemets lys/mørk-bytte, uten å starte terminalen eller kommandoene på nytt.
+Kjør `./update.sh --only terminal` én gang for å aktivere dette på et eksisterende oppsett.
+De opprinnelige fargene ligger i egne profiler merket **alltid lys** og **alltid mørk**,
+som også kan velges manuelt. Andre personlige profiler beholder sine egne farger.
+Programmer med egne RGB-temaer, som Neovim, trenger fortsatt eget temabytte.
+Skriften er Ubuntu Sans Mono 13;
 palett, markør og gjennomsiktighet følger det lagrede oppsettet. Gamle btop-versjoner uten støtte
 for sikker temaoppdatering må åpnes på nytt; nyere versjoner med SIGUSR2-handler
 kan lastes om mens de kjører. VS Code bruker Orange Light og Orange Juice Theme.
@@ -141,6 +158,22 @@ for Ubuntu/Debian og aktiverer `tailscaled` ved oppstart. Eksisterende innloggin
 beholdes. På en ny maskin kobler du til kontoen med `sudo tailscale up` og åpner
 innloggingslenken som vises, som beskrevet i [Tailscales Linux-veiledning](https://tailscale.com/docs/install/linux).
 Dette gjøres én gang; installasjonen kjører ikke `tailscale up` på nytt på dine vegne.
+
+## Codex CLI
+
+`./setup.sh`, `./update.sh` og `./update.sh --only codex` installerer Codex CLI hvis
+`codex` mangler. Eksisterende npm-/nvm-installasjoner beholdes, inkludert versjonen
+som allerede brukes på denne PC-en. Det blir ikke lagt inn en ekstra installasjon
+eller endret noe i `~/.codex`.
+
+På en ny maskin hentes den siste stabile Linux-utgaven fra
+[OpenAIs offisielle Codex-repo](https://github.com/openai/codex#installing-and-running-codex-cli),
+for x86_64 eller arm64. SHA-256 kontrolleres før programmet installeres til
+`~/.local/bin/codex`. Dette krever ikke Node/npm eller sudo.
+Start med `codex`, eller `~/.local/bin/codex` dersom mappen ennå ikke er i `PATH`.
+Ubuntus standard `~/.profile` legger til denne mappen ved neste innlogging.
+Logg inn ved første oppstart på den nye maskinen; innlogging og tokens synkroniseres ikke.
+Gjentatt kjøring beholder en eksisterende Codex-versjon.
 
 ## Music fra eget repo
 
@@ -317,6 +350,8 @@ Ikke legg inn tokens, SSH-nøkler eller innloggingsdata fra andre konfigurasjons
 Kontrollene sjekker Bash-syntaks, ShellCheck når installert, Lua-syntaks og
 deling av Neovim-vinduer når Neovim er installert, og tester JSONC, sikkerhetskopier, symlenker,
 gjentatt kjøring, Snap-flagg, GNOME-stier, temabytte og trygg aktivering av docken. Testene bruker midlertidige mapper
-og erstatter nettverk/pakkeinstallasjon med testkommandoer. GitHub Actions kjører
-kontrollene på Ubuntu 24.04. Full installasjon med apt, Snap og GNOME må fortsatt
+og erstatter nettverk/pakkeinstallasjon med testkommandoer. Med GNOME Terminal og
+Xvfb installert testes også temabytte i allerede åpne terminalvinduer på en isolert
+testskjerm, med kontroll av at programmene fortsetter å kjøre. GitHub Actions kjører
+disse kontrollene på Ubuntu 24.04. Full installasjon med apt, Snap og GNOME må fortsatt
 testes på en fersk maskin eller VM.

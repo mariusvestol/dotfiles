@@ -23,6 +23,8 @@ class Sandbox(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.user_home = self.root / "user's home"
         self.user_home.mkdir()
+        tmux_runtime = self.root / 'tmux-runtime'
+        tmux_runtime.mkdir(mode=0o700)
         self.env = {
             **os.environ,
             'HOME': str(self.user_home),
@@ -31,8 +33,9 @@ class Sandbox(unittest.TestCase):
             'XDG_STATE_HOME': str(self.user_home / '.local/state'),
             'XDG_CACHE_HOME': str(self.user_home / '.cache'),
             'GIT_CONFIG_NOSYSTEM': '1',
+            'TMUX_TMPDIR': str(tmux_runtime),
         }
-        for key in ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG', 'DBUS_SESSION_BUS_ADDRESS']:
+        for key in ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG', 'DBUS_SESSION_BUS_ADDRESS', 'TMUX', 'TMUX_PANE']:
             self.env.pop(key, None)
 
     def setup(self, *args, success=True):

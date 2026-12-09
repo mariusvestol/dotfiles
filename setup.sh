@@ -4,18 +4,19 @@ set -Eeuo pipefail
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DRY_RUN=false
 ASSUME_YES=false
-STEPS=(packages apps music config terminal gnome dock flameshot tailscale rice)
+STEPS=(packages apps codex music config terminal gnome dock flameshot tailscale rice)
 
 usage() {
     cat <<'EOF'
 Bruk: ./setup.sh [--only TRINN,...] [--dry-run] [--yes]
 
-Trinn: packages, apps, music, config, terminal, gnome, dock, flameshot, tailscale, rice (standard: alle)
+Trinn: packages, apps, codex, music, config, terminal, gnome, dock, flameshot, tailscale, rice (standard: alle)
 Enkeltkomponenter: nvim, tmux, glow, btop
   --only config       Installer innstillinger uten sudo eller nedlasting.
   --only packages    Installer apt-pakker, inkludert Neovim og tmux.
   --only apps        Installer apper, glow, Snap-pakker og VS Code-temaer.
   --only music       Installer/oppdater din Music-versjon fra main og manglende pakker.
+  --only codex       Installer Codex CLI dersom kommandoen mangler.
   --only rice        Hent siste Ubuntu Rice, GDM-innlogging og Revolve Glitch-boot-tema.
   --only themes      Samme som rice (beholdt for eldre kommandoer).
   --only gnome       Last inn GNOME-innstillinger i gjeldende brukers sesjon.
@@ -47,7 +48,7 @@ while (($#)); do
 done
 for step in "${STEPS[@]}"; do
     case "$step" in
-        packages|apps|music|config|themes|gnome|nvim|tmux|glow|btop|terminal|dock|flameshot|tailscale|rice) ;;
+        packages|apps|codex|music|config|themes|gnome|nvim|tmux|glow|btop|terminal|dock|flameshot|tailscale|rice) ;;
         *) printf 'Ukjent trinn: %s\n' "$step" >&2; exit 2 ;;
     esac
 done
@@ -74,11 +75,13 @@ source "$DOTFILES_DIR/scripts/rice.sh"
 source "$DOTFILES_DIR/scripts/tailscale.sh"
 # shellcheck source=scripts/music.sh
 source "$DOTFILES_DIR/scripts/music.sh"
+# shellcheck source=scripts/codex.sh
+source "$DOTFILES_DIR/scripts/codex.sh"
 trap 'printf "Feil på linje %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 trap cleanup EXIT
 
 # Always run prerequisites before their consumers, regardless of --only order.
-for step in packages apps music config nvim tmux glow btop gnome terminal dock flameshot tailscale themes rice; do
+for step in packages apps codex music config nvim tmux glow btop gnome terminal dock flameshot tailscale themes rice; do
     selected=false
     for requested in "${STEPS[@]}"; do
         if [[ "$requested" == "$step" ]]; then selected=true; break; fi

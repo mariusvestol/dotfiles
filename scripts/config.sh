@@ -31,7 +31,14 @@ setup_config() {
 }
 
 setup_nvim() { link_config "$DOTFILES_DIR/config/nvim" "$CONFIG_HOME/nvim"; }
-setup_tmux() { link_config "$DOTFILES_DIR/config/tmux/tmux.conf" "$HOME/.tmux.conf"; }
+setup_tmux() {
+    link_config "$DOTFILES_DIR/config/tmux/tmux.conf" "$HOME/.tmux.conf"
+    if "$DRY_RUN"; then
+        log 'Last inn tmux-konfigurasjonen på nytt hvis en server kjører'
+    elif command -v tmux >/dev/null 2>&1 && tmux list-sessions >/dev/null 2>&1; then
+        run tmux source-file "$HOME/.tmux.conf"
+    fi
+}
 
 render_config() {
     local app="$1" source="$2" target="$3"

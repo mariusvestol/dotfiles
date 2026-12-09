@@ -24,6 +24,11 @@ def dump(path):
     return subprocess.check_output(['dconf', 'dump', path])
 
 
+def values(identifier):
+    output = subprocess.check_output(['gsettings', 'list-recursively', profile(identifier)], text=True)
+    return {key: value for _, key, value in (line.split(' ', 2) for line in output.splitlines())}
+
+
 backup = Path.home() / 'backups'
 schema = 'org.gnome.Terminal.ProfilesList'
 personal = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
@@ -31,14 +36,22 @@ put(schema, 'list', [personal])
 put(profile(personal), 'visible-name', 'My own terminal')
 profiles.install(ROOT / 'gnome/terminal.dconf', backup / 'terminal')
 ids = ast.literal_eval(get(schema, 'list'))
-assert set(ids) == {personal, theme.LIGHT_PROFILE, theme.DARK_PROFILE, theme.AUTO_PROFILE}
+assert set(ids) == {personal, *theme.AUTO_PROFILES, theme.LIGHT_PALETTE, theme.DARK_PALETTE}
+# Non-colour settings in the old profiles must survive migration and switching.
+put(profile(theme.LIGHT_PROFILE), 'custom-command', 'my-shell --keep-this')
+put(profile(theme.DARK_PROFILE), 'scrollback-lines', 12345)
 fixed_before = {key: dump(f'/org/gnome/terminal/legacy/profiles:/:{key}/')
-                for key in (personal, theme.LIGHT_PROFILE, theme.DARK_PROFILE)}
-for mode, source in [('dark', theme.DARK_PROFILE), ('light', theme.LIGHT_PROFILE), ('dark', theme.DARK_PROFILE)]:
+                for key in (personal, theme.LIGHT_PALETTE, theme.DARK_PALETTE)}
+for mode, source in [('dark', theme.DARK_PALETTE), ('light', theme.LIGHT_PALETTE), ('dark', theme.DARK_PALETTE)]:
     theme.sync_terminal(mode)
     assert ast.literal_eval(get(schema, 'default')) == theme.AUTO_PROFILE
-    for key in ('background-color', 'foreground-color', 'palette', 'font', 'use-system-font', 'bold-color'):
-        assert get(profile(theme.AUTO_PROFILE), key) == get(profile(source), key), (mode, key)
+    expected = values(source)
+    actual = {identifier: values(identifier) for identifier in theme.AUTO_PROFILES}
+    for identifier in theme.AUTO_PROFILES:
+        for key in ('background-color', 'foreground-color', 'palette', 'font', 'use-system-font', 'bold-color'):
+            assert actual[identifier][key] == expected[key], (mode, identifier, key)
+    assert ast.literal_eval(actual[theme.LIGHT_PROFILE]['custom-command']) == 'my-shell --keep-this'
+    assert ast.literal_eval(actual[theme.DARK_PROFILE]['scrollback-lines']) == 12345
     for key, value in fixed_before.items():
         assert dump(f'/org/gnome/terminal/legacy/profiles:/:{key}/') == value
 
@@ -47,7 +60,7 @@ profiles.install(ROOT / 'gnome/terminal.dconf', backup / 'terminal-again')
 assert not (backup / 'terminal-again').exists()
 with mock.patch.object(theme.subprocess, 'run', wraps=subprocess.run) as run:
     theme.sync_terminal('dark')
-    assert not any(call.args[0][1] in ('load', 'set') for call in run.call_args_list)
+    assert not any(call.args[0][1] in ('load', 'set', 'reset') for call in run.call_args_list)
 
 media = flameshot.MEDIA_SCHEMA
 base = flameshot.MEDIA_PATH

@@ -5,6 +5,12 @@ theme-variant='system'
 visible-name='Orange Justise (automatisk)'
 
 [profiles:/:827f2c9d-19ea-4fc6-b87b-e0a0927944bf]
+visible-name='Black Orange Justise (automatisk)'
+
+[profiles:/:b1dcc9dd-5262-4d8d-a863-c897e6d979b9]
+visible-name='Orange Justise (automatisk, eldre profil)'
+
+[profiles:/:7208dfe6-50bf-572d-8fe2-8afc19eb37c9]
 background-color='rgb(0,43,54)'
 background-transparency-percent=17
 bold-color='rgb(176,63,15)'
@@ -23,9 +29,9 @@ palette=['rgb(23,20,33)', 'rgb(192,28,40)', 'rgb(38,162,105)', 'rgb(162,115,76)'
 use-theme-colors=false
 use-theme-transparency=false
 use-transparent-background=true
-visible-name='Black Orange Justise'
+visible-name='Black Orange Justise (alltid mørk)'
 
-[profiles:/:b1dcc9dd-5262-4d8d-a863-c897e6d979b9]
+[profiles:/:1b8cc18a-5c4a-534a-8977-2aa99eeee771]
 background-color='rgb(253,253,253)'
 background-transparency-percent=8
 bold-color-same-as-fg=true
@@ -40,4 +46,4 @@ palette=['rgb(23,20,33)', 'rgb(192,28,40)', 'rgb(38,162,105)', 'rgb(162,115,76)'
 use-theme-colors=false
 use-theme-transparency=false
 use-transparent-background=true
-visible-name='Orange Justise'
+visible-name='Orange Justise (alltid lys)'

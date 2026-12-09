@@ -163,12 +163,14 @@ class TerminalProfileTests(Sandbox):
         self.assertIn(theme.LIGHT_PROFILE, value)
         self.assertIn(theme.DARK_PROFILE, value)
         self.assertIn(theme.AUTO_PROFILE, value)
+        self.assertIn(theme.LIGHT_PALETTE, value)
+        self.assertIn(theme.DARK_PALETTE, value)
         self.assertNotIn("'/'", value)
 
     def test_matching_profiles_do_not_write_or_create_backups(self):
         source = ROOT / 'gnome/terminal.dconf'
         def output(command, **kwargs):
-            if command[0] == 'gsettings': return repr([theme.LIGHT_PROFILE, theme.DARK_PROFILE, theme.AUTO_PROFILE])
+            if command[0] == 'gsettings': return repr([*theme.AUTO_PROFILES, theme.DARK_PALETTE, theme.LIGHT_PALETTE])
             return source.read_bytes()
         with mock.patch.object(profiles.subprocess, 'check_output', side_effect=output), \
              mock.patch.object(profiles.subprocess, 'run') as run:
@@ -241,8 +243,25 @@ class DesktopSessionTests(Sandbox):
         env = {**self.env, 'XDG_RUNTIME_DIR': str(runtime), 'GSETTINGS_BACKEND': 'dconf'}
         env.pop('DCONF_PROFILE', None)
         result = subprocess.run(['dbus-run-session', '--', 'python3', str(ROOT / 'tests/desktop-session-check.py')],
-                                env=env, capture_output=True, text=True, timeout=30)
+                                env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(all(shutil.which(command) for command in
+                            ('xvfb-run', 'Xvfb', 'gnome-terminal', 'dbus-run-session')),
+                         'Xvfb and GNOME Terminal are needed for the live window test')
+    def test_open_terminal_windows_follow_system_without_restarting(self):
+        runtime = self.root / 'runtime'
+        runtime.mkdir(mode=0o700)
+        env = {**self.env, 'XDG_RUNTIME_DIR': str(runtime), 'GSETTINGS_BACKEND': 'dconf',
+               'GDK_BACKEND': 'x11', 'NO_AT_BRIDGE': '1'}
+        for key in ('DCONF_PROFILE', 'WAYLAND_DISPLAY', 'GNOME_TERMINAL_SCREEN',
+                    'GNOME_TERMINAL_SERVICE', 'DESKTOP_STARTUP_ID'):
+            env.pop(key, None)
+        result = subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1280x900x24',
+                                 'dbus-run-session', '--', 'python3', str(ROOT / 'tests/terminal-live-check.py')],
+                                env=env, capture_output=True, text=True, timeout=180)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('all child PIDs and personal colours preserved', result.stdout)
 
 
 class RiceUpdateTests(Sandbox):

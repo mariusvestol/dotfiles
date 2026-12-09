@@ -17,6 +17,10 @@ import tempfile
 LIGHT_PROFILE = 'b1dcc9dd-5262-4d8d-a863-c897e6d979b9'
 DARK_PROFILE = '827f2c9d-19ea-4fc6-b87b-e0a0927944bf'
 AUTO_PROFILE = '2e9c20d1-b2cc-5073-8b64-530735c455ca'
+LIGHT_PALETTE = '1b8cc18a-5c4a-534a-8977-2aa99eeee771'
+DARK_PALETTE = '7208dfe6-50bf-572d-8fe2-8afc19eb37c9'
+# Keep old profile IDs alive: existing tabs retain their profile and shell.
+AUTO_PROFILES = (AUTO_PROFILE, LIGHT_PROFILE, DARK_PROFILE)
 TERMINAL_STYLE_KEYS = {
     'background-color', 'background-transparency-percent', 'foreground-color',
     'bold-color', 'bold-color-same-as-fg', 'bold-is-bright', 'palette',
@@ -36,7 +40,10 @@ def sync_terminal(mode):
     if profiles.returncode != 0:
         return  # GNOME Terminal is optional for the glow/btop watcher.
     ids = ast.literal_eval(profiles.stdout.removeprefix('@as ').strip())
-    source = DARK_PROFILE if mode == 'dark' else LIGHT_PROFILE
+    # Palette sources have their own IDs and are never changed by the watcher.
+    # Reading an old live profile here would lose its original colours after
+    # the first switch, since those profiles now follow the system too.
+    source = DARK_PALETTE if mode == 'dark' else LIGHT_PALETTE
     if source not in ids or AUTO_PROFILE not in ids:
         return
     base = '/org/gnome/terminal/legacy/profiles:/'
@@ -51,15 +58,19 @@ def sync_terminal(mode):
         _, key, value = line.split(' ', 2)
         if key in TERMINAL_STYLE_KEYS:
             desired[key] = value
-    target = f'{base}:{AUTO_PROFILE}/'
-    current = configparser.ConfigParser(interpolation=None)
-    current.read_string(subprocess.check_output(['dconf', 'dump', target], text=True))
-    changes = {key: value for key, value in desired.items()
-               if current.get('/', key, fallback=None) != value}
-    if changes:
-        data = '[/]\n' + ''.join(f'{key}={value}\n' for key, value in changes.items())
-        subprocess.run(['dconf', 'load', target], input=data, text=True, check=True)
-    # Keep one profile selected: updating it recolours existing tabs as well.
+    for identifier in AUTO_PROFILES:
+        if identifier not in ids:
+            continue
+        target = f'{base}:{identifier}/'
+        current = configparser.ConfigParser(interpolation=None)
+        current.read_string(subprocess.check_output(['dconf', 'dump', target], text=True))
+        changes = {key: value for key, value in desired.items()
+                   if current.get('/', key, fallback=None) != value}
+        if changes:
+            data = '[/]\n' + ''.join(f'{key}={value}\n' for key, value in changes.items())
+            subprocess.run(['dconf', 'load', target], input=data, text=True, check=True)
+    # New windows use the automatic profile; old windows keep their profile ID
+    # and receive the same colours without restarting their running commands.
     default = subprocess.check_output(['gsettings', 'get', schema, 'default'], text=True)
     if ast.literal_eval(default.strip()) != AUTO_PROFILE:
         subprocess.run(['gsettings', 'set', schema, 'default', AUTO_PROFILE], check=True)
