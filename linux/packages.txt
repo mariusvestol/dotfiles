@@ -9,6 +9,7 @@ dkms
 flameshot
 flatpak
 g++
+gdb
 git
 gnome-shell-extension-manager
 gnome-shell-extension-prefs

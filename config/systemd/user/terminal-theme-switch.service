@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync terminal, glow and btop with the GNOME colour scheme
+
+[Service]
+ExecStart=%h/.local/bin/desktop-theme-sync.py --watch
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

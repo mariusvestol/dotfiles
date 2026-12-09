@@ -33,7 +33,7 @@ return {
     cmd = { "Flog", "Flogsplit", "Floggit" },
     dependencies = { { "tpope/vim-fugitive", tag = "v3.7", pin = true } },
     keys = {
-      { "<F8>", toggle_history, mode = { "n", "i" }, desc = "Toggle Git history" },
+      { "<C-l>", toggle_history, mode = { "n", "i" }, desc = "Toggle Git history" },
       { "<leader>gg", toggle_history, desc = "Toggle Git history" },
     },
     init = function()

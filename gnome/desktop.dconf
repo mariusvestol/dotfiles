@@ -14,7 +14,7 @@ xkb-options=['ctrl:swap_lalt_lctl', 'altwin:swap_alt_win']
 color-scheme='default'
 cursor-theme='WhiteSur-cursors'
 gtk-theme='WhiteSur-Light'
-icon-theme='WhiteSur'
+icon-theme='WhiteSur-light'
 
 [peripherals/keyboard]
 numlock-state=true

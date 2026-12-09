@@ -48,6 +48,9 @@ return {
         defaults = {
           prompt_prefix = "> ",
           selection_caret = "> ",
+          get_selection_window = function()
+            return require("config.file-windows").get() or 0
+          end,
           mappings = {
             i = { ["<Esc>"] = actions.close, ["<C-c>"] = quit, ["<C-s>"] = save_file },
             n = { ["<Esc>"] = actions.close, ["<C-c>"] = quit, ["<C-s>"] = save_file },

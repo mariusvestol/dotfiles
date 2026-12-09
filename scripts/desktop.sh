@@ -41,7 +41,6 @@ setup_gnome() {
     log "GNOME-sikkerhetskopi: $BACKUP_DIR/gnome"
     dconf load /org/gnome/desktop/ < "$WORK_DIR/desktop.dconf"
     dconf load /org/gnome/shell/ < "$WORK_DIR/shell.dconf"
-    log 'Installer og aktiver ønskede utvidelser i Extension Manager'
-    cat "$DOTFILES_DIR/linux/gnome-extensions.txt"
-    printf 'Deaktiver Ubuntu Dock når Dash to Dock er installert og aktivert.\n'
+    log 'Dock og blur aktiveres av dock-trinnet; øvrige utvidelser velges i Extension Manager'
+    printf 'Bare docken: ./update.sh --only dock\n'
 }

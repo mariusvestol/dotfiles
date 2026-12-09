@@ -43,7 +43,9 @@ return {
           api.map.on_attach.default(bufnr)
           local opts = { buffer = bufnr, silent = true, nowait = true }
           vim.keymap.set("n", "<C-e>", toggle_tree, opts)
-          vim.keymap.set("n", "<Right>", api.node.open.edit, opts)
+          for _, key in ipairs({ "<CR>", "o", "O", "<Right>", "<2-LeftMouse>" }) do
+            vim.keymap.set("n", key, require("config.file-windows").open_tree_node, opts)
+          end
           vim.keymap.set("n", "<Left>", api.node.navigate.parent_close, opts)
         end,
       })

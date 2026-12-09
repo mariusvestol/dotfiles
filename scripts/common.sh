@@ -67,3 +67,25 @@ link_config() {
 read_entries() {
     sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$1"
 }
+
+copy_config() {
+    local source="$1" target="$2"
+    if [[ ! -L "$target" ]] && cmp -s -- "$source" "$target"; then return; fi
+    backup "$target"
+    run mkdir -p -- "$(dirname -- "$target")"
+    run cp --remove-destination -- "$source" "$target"
+}
+
+# Runtime theme switches and btop itself write these files. Keep those writes
+# outside Git, including when migrating the old symlinked glow directory.
+runtime_config_dir() {
+    local target="$1" saved="$BACKUP_DIR$1"
+    if [[ -L "$target" ]]; then
+        run mkdir -p -- "$(dirname -- "$saved")"
+        run mv -- "$target" "$saved"
+        run mkdir -p -- "$target"
+        if [[ -d "$saved" ]] || "$DRY_RUN"; then run cp -aL -- "$saved/." "$target/"; fi
+    else
+        run mkdir -p -- "$target"
+    fi
+}

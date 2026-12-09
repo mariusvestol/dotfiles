@@ -61,6 +61,8 @@ for å gjenopprette dem og `:checkhealth telescope` for å sjekke installasjonen
 - Begge rutene viser først samme fil. Bruk `Ctrl+P` i den nye ruten for å åpne
   den andre filen der.
 - Klikk i ruten du vil jobbe i for å bytte mellom filene.
+- Filvalg fra filpanelet åpnes i filruten du sist brukte. Ctrl+P bruker også
+  den ruten dersom du starter søket fra filpanelet.
 - Trykk `Ctrl+D` igjen for å lukke den aktive filruten og beholde den andre.
 
 Ctrl+D fungerer i normalmodus og mens du skriver. Filpanelet og Git-grafen beholdes.
@@ -91,27 +93,43 @@ er valgt for Neovim 0.9.5. Ikonene krever ingen ekstra font.
 [Fugitive](https://github.com/tpope/vim-fugitive) viser commits og grener
 som en graf. Grafen er skjult til du åpner den.
 
-- `F8`: vis/skjul Git-grafen nederst, også mens du skriver.
+- `Ctrl+L`: vis/skjul Git-grafen nederst, også mens du skriver.
 - Pil opp/ned velger en commit; Enter viser endringene i den.
-- `q` i grafen eller `F8` lukker grafen.
-- `Space`, `g`, `g` i normalmodus gjør det samme som `F8`.
+- `q` i grafen eller `Ctrl+L` lukker grafen.
+- `Space`, `g`, `g` i normalmodus gjør det samme som `Ctrl+L`.
 
 Åpne en fil eller mappe i et Git-repo med minst én commit først.
 Grafen viser opptil 300 commits på tvers av grenene. Oppsettet ligger i
 `lua/plugins/git-history.lua`.
 
+## Git blame på den aktive linjen
+
+[Gitsigns](https://github.com/lewis6991/gitsigns.nvim) viser hvem som sist
+endret linjen markøren står på, datoen og commit-meldingen. Teksten vises
+dempet etter omtrent ett sekund i normalmodus, og skjules mens du skriver.
+
+- `Space`, `g`, `b`: vis flere detaljer om linjens commit i en liten boks.
+- `Space`, `t`, `b`: slå automatisk linje-blame av/på for denne økten.
+
+Trykk `Esc` først for disse Space-snarveiene. Blame vises for filer som spores
+av Git. Endringer som ikke er committet vises som `Not Committed Yet`.
+Feilmarkeringene i margen beholdes. Oppsettet ligger i `lua/plugins/git-blame.lua`.
+
 ## Tema
 
 [Kanagawa](https://github.com/rebelot/kanagawa.nvim) følger systemets utseende:
 
-- Lys modus: **Kanagawa Lotus**.
+- Lys modus: **tilpasset Kanagawa Lotus**, med lysegrå bakgrunn (`#F3F3F3`),
+  grå tekst og variabler, oransje funksjoner, lilla nøkkelord, turkise typer,
+  grønne strenger, rustfargede tall og dempede grå kommentarer.
+  C/C++-fargene brukes også av clangd sin semantiske fargelegging.
 - Mørk modus: **Kanagawa Wave**.
 
 [auto-dark-mode.nvim](https://github.com/f-person/auto-dark-mode.nvim) leser
 systeminnstillingen ved oppstart og følger endringer mens Neovim er åpent.
-På Linux følger den lys/mørk modus via skrivebordsportalen.
-Det krever `dbus-send` og en tilgjengelig skrivebordsportal; avhengighetene
-ligger i dotfiles-repoets apt-liste. Når systemets modus ikke er tilgjengelig,
+På denne maskinen følger den lys/mørk modus i GNOME via skrivebordsportalen.
+Det krever `dbus-send` og en tilgjengelig skrivebordsportal på Linux; begge
+er allerede installert her. Når systemets modus ikke er tilgjengelig,
 starter Neovim med Wave.
 
 Oppsettet ligger i `lua/plugins/theme.lua`. Neovim bruker ekte RGB-farger.
@@ -140,6 +158,13 @@ Vanlige museklikk flytter fortsatt markøren. Hvis terminalen tar Ctrl+klikk,
 kan du bruke F12. `:LspInfo` viser om clangd er tilkoblet, og `:Mason` viser
 installasjonen. Oppsettet ligger i `lua/plugins/c-language.lua`.
 
+Feilmeldinger vises som en rød `E` i margen og en understreking i koden.
+Advarsler vises som `W`. Klikk på bokstaven for å vise meldingene for den linjen
+i en liten boks. Boksen lukkes når du flytter markøren eller skriver videre.
+De lange meldingene ved siden av koden er skjult. Dette endrer bare visningen;
+clangd og funksjonshopp er fortsatt aktive. Visningsoppsettet ligger i
+`lua/config/diagnostics.lua`.
+
 For prosjekter med egne include-mapper, makroer eller krysskompilering trenger
 clangd riktige byggeflagg. Bruk prosjektets `compile_commands.json` når den
 finnes. Med CMake kan den genereres ved å legge
@@ -147,6 +172,36 @@ finnes. Med CMake kan den genereres ved å legge
 Ligger filen i byggemappen, kan den lenkes inn i prosjektroten. Uten denne
 informasjonen fungerer enkle C-filer, men større prosjekter kan få ufullstendige
 hopp og uriktige meldinger om manglende headere.
+
+## GDB og klikkbare breakpoints
+
+Termdebug følger med Neovim og lastes automatisk. Bygg programmet med debug-info,
+for eksempel `gcc -g -O0 main.c -o program`, og kjør i Neovim:
+
+```vim
+:Termdebug ./program
+```
+
+Mens GDB-økten er åpen, får kodevinduene en egen breakpoint-kolonne ytterst til
+venstre, etter en eventuell foldekolonne og før feilmarkeringene:
+
+- Klikk i denne kolonnen ved en linje med kjørbar kode for å sette et breakpoint.
+  En rød `●` viser at GDB har satt det. Klikk igjen for å fjerne det.
+- `▶` viser linjen programmet har stoppet på.
+- `E`/`W` står i neste kolonne og kan fortsatt klikkes for forklaring.
+- Klikk i selve teksten flytter markøren som vanlig. Et breakpoint-klikk
+  beholder markørposisjonen og virker også mens du skriver eller bruker to ruter.
+
+Bruk `:Run` for å kjøre til et breakpoint, `:Over` for neste linje, `:Step` for
+å gå inn i en funksjon, `:Continue` for å fortsette og `:Evaluate` for verdien
+under markøren. Skriv `quit` i GDB-vinduet for å avslutte debugging. Da forsvinner
+breakpoint-kolonnen. Du kan fortsatt bruke de innebygde `:Break` og `:Clear`.
+Se også `:help termdebug`.
+
+Klikkefunksjonen bruker en aktiv GDB-økt; breakpoints lagres ikke mellom økter.
+GDB jobber med det kompilerte programmet, så lagre og bygg koden før debugging.
+Oppsettet ligger i `lua/config/debugger.lua` og `lua/config/diagnostics.lua`.
+GDB installeres av pakkelisten i dette repoet.
 
 ## Markdown
 
@@ -173,8 +228,8 @@ for å begynne å skrive.
 ## Utklippstavle
 
 `vim.opt.clipboard = "unnamedplus"` gjør at vanlig kopiering (`y`), sletting
-(`d`) og innliming (`p`) bruker systemets utklippstavle. Pakkelisten inkluderer
-`xclip` for X11 og `wl-clipboard` for Wayland.
+(`d`) og innliming (`p`) bruker systemets utklippstavle. På denne maskinen
+brukes `xclip`. På Wayland kan du bruke `wl-clipboard`.
 
 ## Ta i bruk oppsettet igjen
 

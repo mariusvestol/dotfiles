@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, VS Code og GNOME med WhiteSur-tema.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, VS Code og GNOME med WhiteSur-tema.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -16,7 +16,40 @@ cd dotfiles
 Kjør som vanlig bruker. Scriptet bruker sudo til pakker og spør før
 GNOME-innstillinger importeres. Pakkeoppsettet retter seg mot Ubuntu 24.04;
 nedlasting av Chrome, VS Code, Slack og Spotify er satt opp for amd64.
-Utvidelser til GNOME installeres og aktiveres manuelt i Extension Manager.
+Dash to Dock og Blur my Shell installeres og aktiveres automatisk. Andre
+utvidelser velges i Extension Manager.
+
+## Oppdater bare det som manglet
+
+Fra repoets mappe, i en GNOME-terminal:
+
+```bash
+git pull --ff-only
+./update.sh --dry-run
+./update.sh
+```
+
+Dette oppdaterer **Neovim, glow, btop, lys/mørk-bytte og docken**. Det installerer
+manglende dock-utvidelser og WhiteSur-ikoner, men kjører ikke den store
+apt-/Snap-listen eller GTK-/Firefox-installasjonen på nytt. Programmene Neovim,
+glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
+Eksisterende konfigurasjoner sikkerhetskopieres før de erstattes.
+
+Du kan også velge én eller flere deler:
+
+```bash
+./update.sh --only dock
+./update.sh --only nvim,glow,btop
+./update.sh --only terminal
+```
+
+Docken bruker Dash to Dock, Blur my Shell, WhiteSur-light-ikoner, 56-pikslers
+ikoner og favorittene fra det lagrede oppsettet. Blur-fargen påvirkes av
+bakgrunnsbildet. Bare installerte apper legges i docken; den lokale Music-forken
+installeres ikke av dette repoet, men vanlig GNOME Music brukes hvis den finnes.
+På ny installasjon kan GNOME kreve **utlogging og innlogging** før utvidelsene
+lastes. Ubuntu Dock deaktiveres først når Dash to Dock faktisk kjører.
+Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging.
 
 ## Kjør bare det du trenger
 
@@ -26,7 +59,9 @@ Utvidelser til GNOME installeres og aktiveres manuelt i Extension Manager.
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
 ./setup.sh --only themes            # WhiteSur GTK, ikoner, markører og bakgrunner
-./setup.sh --only gnome             # Importer innstillinger i GNOME-sesjonen
+./setup.sh --only gnome             # Importer øvrige GNOME-innstillinger
+./setup.sh --only dock              # Dock, blur, ikoner og favoritter
+./setup.sh --only terminal          # Terminalprofiler og automatisk temabytte
 ./setup.sh --only packages,config   # Flere trinn, i riktig rekkefølge
 ./setup.sh --only gnome --yes        # Importer GNOME uten spørsmål
 ```
@@ -42,24 +77,33 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | --- | --- | --- |
 | Neovim | `config/nvim/` | `~/.config/nvim` (symlenke) |
 | tmux | `config/tmux/tmux.conf` | `~/.tmux.conf` (symlenke) |
-| glow | `config/glow/` | `~/.config/glow` (symlenke) |
+| glow | `config/glow/` | `~/.config/glow` og eventuell Snap-mappe (kopier) |
+| btop | `config/btop/` | `~/.config/btop` (kopier, uten logger) |
+| Temabytte | `config/bin/`, `config/systemd/user/` | `~/.local/bin/` og systemd-brukertjenester |
+| Terminal | `gnome/terminal.dconf` | To fargeprofiler; eksisterende profiler beholdes |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
 | GNOME | `gnome/*.dconf` | Valgte desktop- og extension-innstillinger |
 
 `XDG_CONFIG_HOME` og `XDG_STATE_HOME` respekteres. En eksisterende Snap-installasjon
 av glow får også en kopi av innstillingene i `~/snap/glow/current/.config/glow/`.
-Kjør `--only config` igjen etter endringer i glow-filen for å oppdatere Snap-kopien.
+Kjør `--only glow` igjen etter endringer i repoets glow-filer for å oppdatere begge kopiene.
 Nye glow-installasjoner bruker [Charms apt-repo](https://github.com/charmbracelet/glow#installation).
 
 Neovim-oppsettet inkluderer Telescope, filpanel, Git-graf, C/C++ med clangd,
-Markdown-visning og Kanagawa som følger lys/mørk systemmodus. Se
+Markdown-visning, Git blame, klikkbare feilmeldinger/GDB-breakpoints og et
+tilpasset oransje/grått lyst tema med Kanagawa Wave i mørk modus. Se
 [Neovim-veiledningen](config/nvim/README.md) for hurtigtaster og pluginoppsett.
 Første oppstart trenger nett for å hente pluginene. `:Lazy restore` bruker
 revisjonene i `lazy-lock.json`. Mason henter clangd ved første C/C++-oppstart.
 
-Tmux aktiverer RGB-farger i GNOME Terminal. Glow bruker automatisk fargetema
-og linjebredde 80. VS Code bruker Orange Light og Orange Juice Theme.
+Tmux aktiverer RGB-farger i GNOME Terminal. Glow bruker `light-orange.json` i
+lys modus, mørkt standardtema i mørk modus og linjebredde 80. Btop bruker
+`nvim-orange-light` / `nvim-wave-dark`. Tjenesten `terminal-theme-switch.service`
+følger GNOME og oppdaterer begge programmene, også inne i tmux. Den bytter også
+mellom de lagrede GNOME Terminal-profilene. Gamle btop-versjoner uten støtte
+for sikker temaoppdatering må åpnes på nytt; nyere versjoner med SIGUSR2-handler
+kan lastes om mens de kjører. VS Code bruker Orange Light og Orange Juice Theme.
 
 ## Eksisterende innstillinger og sikkerhetskopier
 
@@ -93,7 +137,7 @@ sikkerhetskopien for `config`.
 - `linux/packages.txt`: apt-pakker, én per linje.
 - `linux/snaps.txt`: Snap-pakker, én per linje med eventuelle flagg.
 - `config/vscode/extensions.txt`: VS Code-utvidelser, én ID per linje.
-- `linux/gnome-extensions.txt`: GNOME-utvidelser som installeres manuelt.
+- `linux/gnome-extensions.txt`: GNOME-utvidelser; dock og blur håndteres automatisk.
 
 Pakkelistene støtter tomme linjer og kommentarer med `#`.
 Chrome og VS Code hentes fra leverandørene, Slack via lenken til siste deb-utgave.
@@ -104,8 +148,8 @@ Blender og Todoist installeres med Snap.
 GNOME-filene inneholder et utvalg av innstillingene: tema, norske taster,
 tastemodifikatorer, dock, blur og hurtigtaster. App-grupper fra Vivado,
 varslingshistorikk, skjermtilkoblinger og automatisk deaktivering av hvilemodus
-inngår ikke. Aktive utvidelser endres heller ikke av importen.
-Installer og aktiver Dash to Dock før du deaktiverer Ubuntu Dock.
+inngår ikke. `dock`-trinnet aktiverer Dash to Dock og Blur my Shell og bevarer
+andre aktive utvidelser. Ubuntu Dock deaktiveres når erstatningen er aktiv.
 
 Bakgrunnsstiene i `desktop.dconf` er relative til
 `~/.local/share/backgrounds/`, slik WhiteSur installerer dem.
@@ -125,14 +169,31 @@ dconf load /org/gnome/desktop/ < BACKUP/gnome/desktop.dconf
 dconf load /org/gnome/shell/ < BACKUP/gnome/shell.dconf
 ```
 
+Hvis du også vil angre automatisk dock-aktivering og temabytte, deaktiver
+brukertjenestene før du laster inn sikkerhetskopiene:
+
+```bash
+systemctl --user disable --now dotfiles-dock.service terminal-theme-switch.service
+```
+
+Terminalprofilene sikkerhetskopieres som `BACKUP/gnome/terminal.dconf` når de
+endres, og kan lastes inn med `dconf load /org/gnome/terminal/legacy/`.
+
 ## Videre endringer
 
-Etter `./setup.sh --only config` går endringer i Neovim, tmux og vanlig glow
-rett inn i repoet via symlenkene. Repoet må derfor bli liggende på samme sted.
+Etter `./update.sh` går Neovim-endringer rett inn i repoet via symlenken.
+Tmux bruker også symlenke etter `./setup.sh --only tmux` eller `--only config`.
+Repoet må derfor bli liggende på samme sted.
+
+Glow og btop bruker vanlige filer fordi programmene og temabytteren skriver
+til dem. Endre de versjonerte filene i `config/glow/` og `config/btop/`, og kjør
+`./update.sh --only glow,btop` for å installere dem. Endringer gjort direkte i
+programmene må kopieres tilbake til repoet før commit. Ikke ta med `btop.log`.
+Lys/mørk-bytte endrer bare brukerkopiene, så det gjør ikke Git-arbeidstreet skittent.
 
 ```bash
 git diff
-git add config/ linux/ gnome/ scripts/ setup.sh README.md
+git add config/ linux/ gnome/ scripts/ setup.sh update.sh README.md
 git commit -m "Oppdater innstillinger"
 git push
 ```
@@ -150,7 +211,7 @@ Ikke legg inn tokens, SSH-nøkler eller innloggingsdata fra andre konfigurasjons
 
 Kontrollene sjekker Bash-syntaks, ShellCheck når installert, Lua-syntaks og
 deling av Neovim-vinduer når Neovim er installert, og tester JSONC, sikkerhetskopier, symlenker,
-gjentatt kjøring, Snap-flagg og GNOME-stier. Testene bruker midlertidige mapper
+gjentatt kjøring, Snap-flagg, GNOME-stier, temabytte og trygg aktivering av docken. Testene bruker midlertidige mapper
 og erstatter nettverk/pakkeinstallasjon med testkommandoer. GitHub Actions kjører
 kontrollene på Ubuntu 24.04. Full installasjon med apt, Snap og GNOME må fortsatt
 testes på en fersk maskin eller VM.

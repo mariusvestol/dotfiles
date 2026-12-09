@@ -1,0 +1,15 @@
+[Unit]
+Description=Activate the saved dock after GNOME discovers installed extensions
+After=graphical-session-pre.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=6
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dotfiles-dock.py --activate-only
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

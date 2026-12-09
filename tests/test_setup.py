@@ -152,7 +152,9 @@ class ConfigTests(Sandbox):
         self.setup('--only', 'config')
         self.assertIn('st = status', git.read_text())
         self.assertIn('marius', git.read_text())
-        self.assertEqual(snap.read_bytes(), (ROOT / 'config/glow/glow.yml').read_bytes())
+        expected = (ROOT / 'config/glow/glow.yml').read_text().replace('style: "auto"', 'style: "dark"')
+        self.assertEqual(snap.read_text(), expected)
+        self.assertTrue((snap.parent / 'light-orange.json').is_file())
         self.assertTrue(any(p.read_text() == 'width: 60\n' for p in
                             (self.user_home / '.local/state/dotfiles/backups').rglob('glow.yml')))
 

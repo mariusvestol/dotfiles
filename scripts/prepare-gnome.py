@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 
-def prepare(source, destination):
+def prepare(source, destination, dock_only=False):
     data_home = Path(os.environ.get('XDG_DATA_HOME', str(Path.home() / '.local/share')))
     application_dirs = [data_home / 'applications'] + [
         Path(directory) / 'applications'
@@ -19,8 +19,9 @@ def prepare(source, destination):
     aliases = {
         'com.microsoft.VSCode.desktop': ['com.microsoft.VSCode.desktop', 'code.desktop', 'code_code.desktop'],
         'slack.desktop': ['slack.desktop', 'slack_slack.desktop'],
+        'org.gnome.Music.Mod.desktop': ['org.gnome.Music.Mod.desktop', 'org.gnome.Music.desktop'],
     }
-    for name in ['desktop.dconf', 'shell.dconf']:
+    for name in (['dock.dconf'] if dock_only else ['desktop.dconf', 'shell.dconf']):
         config = configparser.ConfigParser(interpolation=None)
         config.optionxform = str
         config.read(source / name, encoding='utf-8')
@@ -57,5 +58,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--dock-only', action='store_true')
     args = parser.parse_args()
-    prepare(args.source, args.destination)
+    prepare(args.source, args.destination, args.dock_only)

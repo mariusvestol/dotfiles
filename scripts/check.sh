@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-for file in setup.sh scripts/*.sh; do bash -n "$file"; done
+for file in setup.sh update.sh scripts/*.sh; do bash -n "$file"; done
 if command -v shellcheck >/dev/null 2>&1; then
-    shellcheck -x setup.sh scripts/*.sh
+    shellcheck -x setup.sh update.sh scripts/*.sh
 fi
 python3 -m unittest discover -s tests -v
 if command -v nvim >/dev/null 2>&1; then
