@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, VS Code og GNOME med WhiteSur-tema.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Flameshot, VS Code og GNOME med Ubuntu Rice.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -29,9 +29,10 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Neovim, glow, btop, lys/mørk-bytte og docken**. Det installerer
-manglende dock-utvidelser og WhiteSur-ikoner, men kjører ikke den store
-apt-/Snap-listen eller GTK-/Firefox-installasjonen på nytt. Programmene Neovim,
+Dette oppdaterer **Neovim, glow, btop, terminal, dock, Flameshot og Ubuntu Rice**.
+Det henter siste Ubuntu Rice-revisjon og installerer manglende dock-utvidelser,
+WhiteSur-ikoner, Flameshot-pakker og byggeverktøy. Den store apt-/Snap-listen
+kjøres ikke på nytt. Programmene Neovim,
 glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
 Eksisterende konfigurasjoner sikkerhetskopieres før de erstattes.
 
@@ -41,6 +42,8 @@ Du kan også velge én eller flere deler:
 ./update.sh --only dock
 ./update.sh --only nvim,glow,btop
 ./update.sh --only terminal
+./update.sh --only flameshot
+./update.sh --only rice
 ```
 
 Docken bruker Dash to Dock, Blur my Shell, WhiteSur-light-ikoner, 56-pikslers
@@ -58,15 +61,17 @@ Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging
 ./setup.sh --only config            # Koble til innstillingene, uten sudo/nett
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
-./setup.sh --only themes            # WhiteSur GTK, ikoner, markører og bakgrunner
+./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
+./setup.sh --only themes            # Alias for rice
 ./setup.sh --only gnome             # Importer øvrige GNOME-innstillinger
 ./setup.sh --only dock              # Dock, blur, ikoner og favoritter
 ./setup.sh --only terminal          # Terminalprofiler og automatisk temabytte
+./setup.sh --only flameshot         # Program, farger og Ctrl+Shift+S
 ./setup.sh --only packages,config   # Flere trinn, i riktig rekkefølge
 ./setup.sh --only gnome --yes        # Importer GNOME uten spørsmål
 ```
 
-`config` krever Python 3 og Git. `packages`, `apps` og `themes` installerer
+`config` krever Python 3 og Git. `packages` og `apps` installerer
 nedlastingsverktøyene før de brukes. `--dry-run` oppretter ingen filer,
 installerer ingenting og endrer ingen innstillinger. Det sjekker hvilke
 programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
@@ -80,7 +85,9 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | glow | `config/glow/` | `~/.config/glow` og eventuell Snap-mappe (kopier) |
 | btop | `config/btop/` | `~/.config/btop` (kopier, uten logger) |
 | Temabytte | `config/bin/`, `config/systemd/user/` | `~/.local/bin/` og systemd-brukertjenester |
-| Terminal | `gnome/terminal.dconf` | To fargeprofiler; eksisterende profiler beholdes |
+| Terminal | `gnome/terminal.dconf` | Lys, mørk og automatisk profil; eksisterende profiler beholdes |
+| Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og `Ctrl+Shift+S` i GNOME |
+| Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `ubuntu-rice` | GTK-temaer, bakgrunnspar og egen temabytte-tjeneste |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
 | GNOME | `gnome/*.dconf` | Valgte desktop- og extension-innstillinger |
@@ -100,10 +107,41 @@ revisjonene i `lazy-lock.json`. Mason henter clangd ved første C/C++-oppstart.
 Tmux aktiverer RGB-farger i GNOME Terminal. Glow bruker `light-orange.json` i
 lys modus, mørkt standardtema i mørk modus og linjebredde 80. Btop bruker
 `nvim-orange-light` / `nvim-wave-dark`. Tjenesten `terminal-theme-switch.service`
-følger GNOME og oppdaterer begge programmene, også inne i tmux. Den bytter også
-mellom de lagrede GNOME Terminal-profilene. Gamle btop-versjoner uten støtte
+følger GNOME og oppdaterer begge programmene, også inne i tmux. Den oppdaterer
+fargene i terminalprofilen **Orange Justise (automatisk)**, som settes som standard.
+Etter første oppdatering åpner du et nytt terminalvindu, eller velger denne profilen
+for en eksisterende fane. Deretter følger også åpne terminaler lys/mørk-bytte.
+De to faste profilene beholdes for manuelt valg. Skriften er Ubuntu Sans Mono 13;
+palett, markør og gjennomsiktighet følger det lagrede oppsettet. Gamle btop-versjoner uten støtte
 for sikker temaoppdatering må åpnes på nytt; nyere versjoner med SIGUSR2-handler
 kan lastes om mens de kjører. VS Code bruker Orange Light og Orange Juice Theme.
+
+Flameshot-trinnet installerer bare manglende pakker og setter `Ctrl+Shift+S`.
+En gammel `flameshot gui`-snarvei gjenbrukes, og andre snarveier beholdes. Dersom
+en annen egendefinert snarvei bruker akkurat samme tastekombinasjon, frigjøres
+den etter sikkerhetskopiering. Startskriptet bruker riktig Qt-backend på Wayland,
+som beskrevet i [Flameshots veiledning](https://flameshot.org/docs/guide/wayland-help/).
+GNOME kan be om skjermbildetillatelse første gang. Fargeinnstillingene flettes
+inn uten å endre egen lagringsmappe eller historikk.
+
+## Ubuntu Rice fra eget repo
+
+`./update.sh --only rice` henter siste `ubuntu-rice` fra
+[whitesur-rice](https://github.com/mariusvestol/whitesur-rice/tree/ubuntu-rice) og
+kjører `rice/install.sh`. Temaer, bakgrunner og installasjonsregler vedlikeholdes
+der. Nye endringer blir med neste gang `update.sh` kjøres, uten endring i dette repoet.
+Det er ingen tidsstyrt oppdatering. Uendret installert revisjon bygges ikke på nytt.
+
+Arbeidskopien ligger i `.theme-repos/whitesur-rice`. Oppdateringen bruker
+fast-forward og stopper ved lokale endringer eller avvikende historikk.
+`DOTFILES_RICE_REPOSITORY` og `DOTFILES_RICE_BRANCH` kan overstyre kilden.
+Ikonene styres fortsatt av dock-trinnet. Ubuntu Rice følger GNOMEs lys/mørk-valg;
+noen GTK 4-apper må åpnes på nytt for å lese ny CSS. Velg WhiteSur Nord eller
+Mojave Nord én gang i bakgrunnsvelgeren for et matchende lys/mørk-par.
+
+Ubuntu Rice tar egne sikkerhetskopier under `~/.local/state/whitesur-rice/backups/`.
+Se [installasjonsveiledningen](https://github.com/mariusvestol/whitesur-rice/blob/ubuntu-rice/rice/README.md)
+for gjenoppretting og manuell nybygging.
 
 ## Eksisterende innstillinger og sikkerhetskopier
 
@@ -178,6 +216,8 @@ systemctl --user disable --now dotfiles-dock.service terminal-theme-switch.servi
 
 Terminalprofilene sikkerhetskopieres som `BACKUP/gnome/terminal.dconf` når de
 endres, og kan lastes inn med `dconf load /org/gnome/terminal/legacy/`.
+Flameshot-snarveier sikkerhetskopieres som `BACKUP/gnome/media-keys.dconf`;
+last dem tilbake med `dconf load /org/gnome/settings-daemon/plugins/media-keys/`.
 
 ## Videre endringer
 

@@ -1,21 +1,7 @@
 #!/usr/bin/env bash
 
 setup_themes() {
-    bootstrap
-    run sudo apt-get install -y sassc libglib2.0-dev-bin libxml2-utils \
-        gtk2-engines-murrine gnome-themes-extra
-    local theme_dir="$DOTFILES_DIR/.theme-repos" repository
-    run mkdir -p -- "$theme_dir"
-    for repository in WhiteSur-gtk-theme WhiteSur-icon-theme WhiteSur-cursors WhiteSur-wallpapers; do
-        if [[ ! -d "$theme_dir/$repository/.git" ]]; then
-            run git clone --depth 1 "https://github.com/vinceliuice/$repository.git" "$theme_dir/$repository"
-        fi
-    done
-    run "$theme_dir/WhiteSur-gtk-theme/install.sh" -l -N glassy
-    run "$theme_dir/WhiteSur-gtk-theme/tweaks.sh" -F -c Light
-    run "$theme_dir/WhiteSur-icon-theme/install.sh"
-    run "$theme_dir/WhiteSur-cursors/install.sh"
-    run "$theme_dir/WhiteSur-wallpapers/install-gnome-backgrounds.sh" -t whitesur -s 4k
+    setup_rice
 }
 
 setup_gnome() {

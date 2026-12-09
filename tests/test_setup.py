@@ -221,8 +221,15 @@ class GnomeTests(Sandbox):
         wallpaper.touch()
         output = self.root / 'prepared'
         output.mkdir()
+        source = self.root / 'gnome'
+        shutil.copytree(ROOT / 'gnome', source)
+        # Wallpaper conversion still supports older snapshots; Ubuntu Rice owns
+        # the actual wallpaper pair in current installations.
+        with (source / 'desktop.dconf').open('a') as stream:
+            stream.write("\n[background]\npicture-uri='Wallpaper-nord/WhiteSur-nord-light.png'\n"
+                         "picture-uri-dark='Wallpaper-nord/WhiteSur-nord-dark.png'\n")
         subprocess.run(['/usr/bin/python3', str(ROOT / 'scripts/prepare-gnome.py'),
-                        str(ROOT / 'gnome'), str(output)], env=self.env, check=True, capture_output=True)
+                        str(source), str(output)], env=self.env, check=True, capture_output=True)
         desktop = (output / 'desktop.dconf').read_text()
         self.assertIn(wallpaper.as_uri(), desktop)
         self.assertNotIn('picture-uri-dark=', desktop)

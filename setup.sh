@@ -4,21 +4,23 @@ set -Eeuo pipefail
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DRY_RUN=false
 ASSUME_YES=false
-STEPS=(packages apps config themes terminal gnome dock)
+STEPS=(packages apps config terminal gnome dock flameshot rice)
 
 usage() {
     cat <<'EOF'
 Bruk: ./setup.sh [--only TRINN,...] [--dry-run] [--yes]
 
-Trinn: packages, apps, config, themes, terminal, gnome, dock (standard: alle)
+Trinn: packages, apps, config, terminal, gnome, dock, flameshot, rice (standard: alle)
 Enkeltkomponenter: nvim, tmux, glow, btop
   --only config       Installer innstillinger uten sudo eller nedlasting.
   --only packages    Installer apt-pakker, inkludert Neovim og tmux.
   --only apps        Installer apper, glow, Snap-pakker og VS Code-temaer.
-  --only themes      Installer WhiteSur-temaer og bakgrunnsbilder.
+  --only rice        Hent og installer siste Ubuntu Rice fra det separate repoet.
+  --only themes      Samme som rice (beholdt for eldre kommandoer).
   --only gnome       Last inn GNOME-innstillinger i gjeldende brukers sesjon.
   --only dock        Installer/aktiver dock og blur, ikoner og dock-innstillinger.
   --only terminal    Installer lys/mørk-bytte for terminal, glow og btop.
+  --only flameshot   Installer skjermbildeverktøyet og sett Ctrl+Shift+S.
   --only nvim,glow,btop  Oppdater bare disse konfigurasjonene.
   --dry-run          Vis planlagte endringer uten å utføre dem.
   --yes              Last inn GNOME-innstillinger uten spørsmål.
@@ -43,7 +45,7 @@ while (($#)); do
 done
 for step in "${STEPS[@]}"; do
     case "$step" in
-        packages|apps|config|themes|gnome|nvim|tmux|glow|btop|terminal|dock) ;;
+        packages|apps|config|themes|gnome|nvim|tmux|glow|btop|terminal|dock|flameshot|rice) ;;
         *) printf 'Ukjent trinn: %s\n' "$step" >&2; exit 2 ;;
     esac
 done
@@ -62,11 +64,15 @@ source "$DOTFILES_DIR/scripts/config.sh"
 source "$DOTFILES_DIR/scripts/desktop.sh"
 # shellcheck source=scripts/dock.sh
 source "$DOTFILES_DIR/scripts/dock.sh"
+# shellcheck source=scripts/flameshot.sh
+source "$DOTFILES_DIR/scripts/flameshot.sh"
+# shellcheck source=scripts/rice.sh
+source "$DOTFILES_DIR/scripts/rice.sh"
 trap 'printf "Feil på linje %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 trap cleanup EXIT
 
 # Always run prerequisites before their consumers, regardless of --only order.
-for step in packages apps config nvim tmux glow btop themes gnome terminal dock; do
+for step in packages apps config nvim tmux glow btop gnome terminal dock flameshot themes rice; do
     selected=false
     for requested in "${STEPS[@]}"; do
         if [[ "$requested" == "$step" ]]; then selected=true; break; fi

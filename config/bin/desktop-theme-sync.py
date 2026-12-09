@@ -3,6 +3,7 @@
 
 import argparse
 import ast
+import configparser
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,53 @@ import tempfile
 
 LIGHT_PROFILE = 'b1dcc9dd-5262-4d8d-a863-c897e6d979b9'
 DARK_PROFILE = '827f2c9d-19ea-4fc6-b87b-e0a0927944bf'
+AUTO_PROFILE = '2e9c20d1-b2cc-5073-8b64-530735c455ca'
+TERMINAL_STYLE_KEYS = {
+    'background-color', 'background-transparency-percent', 'foreground-color',
+    'bold-color', 'bold-color-same-as-fg', 'bold-is-bright', 'palette',
+    'cursor-background-color', 'cursor-foreground-color', 'cursor-blink-mode',
+    'cursor-colors-set', 'cursor-shape', 'highlight-background-color',
+    'highlight-foreground-color', 'highlight-colors-set', 'use-theme-colors',
+    'use-theme-transparency', 'use-transparent-background', 'font', 'use-system-font',
+    'cell-height-scale', 'cell-width-scale', 'text-blink-mode',
+}
+
+
+def sync_terminal(mode):
+    if not os.environ.get('DBUS_SESSION_BUS_ADDRESS') or not shutil.which('gsettings'):
+        return
+    schema = 'org.gnome.Terminal.ProfilesList'
+    profiles = subprocess.run(['gsettings', 'get', schema, 'list'], capture_output=True, text=True)
+    if profiles.returncode != 0:
+        return  # GNOME Terminal is optional for the glow/btop watcher.
+    ids = ast.literal_eval(profiles.stdout.removeprefix('@as ').strip())
+    source = DARK_PROFILE if mode == 'dark' else LIGHT_PROFILE
+    if source not in ids or AUTO_PROFILE not in ids:
+        return
+    base = '/org/gnome/terminal/legacy/profiles:/'
+    settings = subprocess.check_output([
+        'gsettings', 'list-recursively', f'org.gnome.Terminal.Legacy.Profile:{base}:{source}/',
+    ], text=True)
+    # Read effective values, including defaults, so switching back to light also
+    # clears colours only explicitly set in the dark profile. Only copy styling;
+    # commands, scrolling and unrelated profiles belong to the user.
+    desired = {}
+    for line in settings.splitlines():
+        _, key, value = line.split(' ', 2)
+        if key in TERMINAL_STYLE_KEYS:
+            desired[key] = value
+    target = f'{base}:{AUTO_PROFILE}/'
+    current = configparser.ConfigParser(interpolation=None)
+    current.read_string(subprocess.check_output(['dconf', 'dump', target], text=True))
+    changes = {key: value for key, value in desired.items()
+               if current.get('/', key, fallback=None) != value}
+    if changes:
+        data = '[/]\n' + ''.join(f'{key}={value}\n' for key, value in changes.items())
+        subprocess.run(['dconf', 'load', target], input=data, text=True, check=True)
+    # Keep one profile selected: updating it recolours existing tabs as well.
+    default = subprocess.check_output(['gsettings', 'get', schema, 'default'], text=True)
+    if ast.literal_eval(default.strip()) != AUTO_PROFILE:
+        subprocess.run(['gsettings', 'set', schema, 'default', AUTO_PROFILE], check=True)
 
 
 def current_mode():
@@ -86,16 +134,7 @@ def sync(mode):
     if btop.is_file() and (btop.parent / 'themes' / f'{theme}.theme').is_file():
         if write_changed(btop, render('btop', btop.read_text(), btop.parent, mode)):
             reload_btop(btop)
-    if os.environ.get('DBUS_SESSION_BUS_ADDRESS') and shutil.which('gsettings'):
-        schema = 'org.gnome.Terminal.ProfilesList'
-        profiles = subprocess.run(['gsettings', 'get', schema, 'list'], capture_output=True, text=True)
-        if profiles.returncode == 0:
-            ids = ast.literal_eval(profiles.stdout.removeprefix('@as ').strip())
-            target = DARK_PROFILE if mode == 'dark' else LIGHT_PROFILE
-            if target in ids:
-                current = subprocess.check_output(['gsettings', 'get', schema, 'default'], text=True).strip()
-                if ast.literal_eval(current) != target:
-                    subprocess.run(['gsettings', 'set', schema, 'default', target], check=True)
+    sync_terminal(mode)
 
 
 def main():

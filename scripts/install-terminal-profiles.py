@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add the two saved colour profiles without dropping existing terminal profiles."""
+"""Merge saved and automatic profiles without dropping existing terminal profiles."""
 import ast
 import configparser
 from pathlib import Path
@@ -10,7 +10,8 @@ import sys
 def install(source, backup):
     config = configparser.ConfigParser(interpolation=None)
     config.read(source)
-    desired_ids = [name.removeprefix('profiles:/:') for name in config.sections()]
+    desired_ids = [name.removeprefix('profiles:/:') for name in config.sections()
+                   if name.startswith('profiles:/:')]
     schema = 'org.gnome.Terminal.ProfilesList'
     existing = ast.literal_eval(subprocess.check_output(['gsettings', 'get', schema, 'list'], text=True).removeprefix('@as ').strip())
     saved = subprocess.check_output(['dconf', 'dump', '/org/gnome/terminal/legacy/'])

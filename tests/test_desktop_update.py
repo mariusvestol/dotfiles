@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import unittest
 from unittest import mock
 
 from test_setup import ROOT, Sandbox
@@ -21,6 +22,7 @@ def load(name, relative):
 theme = load('theme_sync', 'config/bin/desktop-theme-sync.py')
 dock = load('install_dock', 'scripts/install-dock.py')
 profiles = load('terminal_profiles', 'scripts/install-terminal-profiles.py')
+flameshot = load('install_flameshot', 'scripts/install-flameshot.py')
 
 
 class TargetedUpdateTests(Sandbox):
@@ -39,7 +41,8 @@ class TargetedUpdateTests(Sandbox):
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(list(self.user_home.iterdir()), [])
-        self.assertNotIn('apt-get', result.stdout)
+        self.assertNotIn('snap install', result.stdout)
+        self.assertNotIn('build-essential', result.stdout)
 
     def test_glow_migration_and_mode_switch_do_not_write_to_repo(self):
         fixture = self.root / 'old-repo-glow'
@@ -159,14 +162,120 @@ class TerminalProfileTests(Sandbox):
         self.assertIn('personal-profile', value)
         self.assertIn(theme.LIGHT_PROFILE, value)
         self.assertIn(theme.DARK_PROFILE, value)
+        self.assertIn(theme.AUTO_PROFILE, value)
+        self.assertNotIn("'/'", value)
 
     def test_matching_profiles_do_not_write_or_create_backups(self):
         source = ROOT / 'gnome/terminal.dconf'
         def output(command, **kwargs):
-            if command[0] == 'gsettings': return repr([theme.LIGHT_PROFILE, theme.DARK_PROFILE])
+            if command[0] == 'gsettings': return repr([theme.LIGHT_PROFILE, theme.DARK_PROFILE, theme.AUTO_PROFILE])
             return source.read_bytes()
         with mock.patch.object(profiles.subprocess, 'check_output', side_effect=output), \
              mock.patch.object(profiles.subprocess, 'run') as run:
             profiles.install(source, self.root / 'backup')
         run.assert_not_called()
         self.assertFalse((self.root / 'backup').exists())
+
+
+class FlameshotTests(Sandbox):
+    def test_preferences_merge_without_losing_save_path_or_history(self):
+        target = self.user_home / '.config/flameshot/flameshot.ini'
+        target.parent.mkdir(parents=True)
+        original = '[General]\nsavePath=/my pictures\nuploadHistoryMax=24\nuiColor=#ffffff\n'
+        target.write_text(original)
+        backup = self.root / 'backup'
+        flameshot.install_config(ROOT / 'config/flameshot/flameshot.ini', target, backup)
+        self.assertIn('savePath=/my pictures', target.read_text())
+        self.assertIn('uiColor=#ff9129', target.read_text())
+        self.assertIn('uploadHistoryMax=24', target.read_text())
+        saved = backup / target.relative_to(target.anchor)
+        self.assertEqual(saved.read_text(), original)
+        stamp = target.stat().st_mtime_ns
+        flameshot.install_config(ROOT / 'config/flameshot/flameshot.ini', target, self.root / 'second-backup')
+        self.assertEqual(target.stat().st_mtime_ns, stamp)
+        self.assertFalse((self.root / 'second-backup').exists())
+
+    def test_only_missing_flameshot_package_is_installed(self):
+        bindir = self.root / 'bin'
+        bindir.mkdir()
+        commands = self.root / 'install.log'
+        for name, script in {
+            'dpkg-query': '#!/bin/bash\n[[ "${@: -1}" == flameshot ]] && exit 1\nprintf installed\n',
+            'sudo': '#!/bin/bash\nprintf "%s\\n" "$*" >> "$TEST_INSTALL_LOG"\n',
+        }.items():
+            target = bindir / name
+            target.write_text(script)
+            target.chmod(0o755)
+        self.env['PATH'] = str(bindir) + os.pathsep + self.env['PATH']
+        self.env['TEST_INSTALL_LOG'] = str(commands)
+        self.setup('--only', 'flameshot')
+        self.assertEqual(commands.read_text().splitlines(), ['apt-get update', 'apt-get install -y flameshot'])
+        self.assertTrue((self.user_home / '.local/bin/flameshot-capture').is_symlink())
+        self.assertTrue((self.user_home / '.config/flameshot/flameshot.ini').is_file())
+        self.assertFalse((self.user_home / '.config/nvim').exists())
+
+    def test_wrapper_selects_wayland_only_in_a_wayland_session(self):
+        bindir = self.root / 'bin'
+        bindir.mkdir()
+        capture = bindir / 'flameshot'
+        capture.write_text('#!/bin/bash\nprintf "%s|%s\\n" "${QT_QPA_PLATFORM:-}" "$*"\n')
+        capture.chmod(0o755)
+        env = {**self.env, 'PATH': str(bindir) + os.pathsep + self.env['PATH']}
+        env.pop('WAYLAND_DISPLAY', None)
+        env.pop('QT_QPA_PLATFORM', None)
+        for session, expected in [('wayland', 'wayland|gui --clipboard'), ('x11', '|gui --clipboard')]:
+            result = subprocess.run([str(ROOT / 'config/bin/flameshot-capture.sh'), '--clipboard'],
+                                    env={**env, 'XDG_SESSION_TYPE': session}, capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.strip(), expected)
+
+
+class DesktopSessionTests(Sandbox):
+    @unittest.skipUnless(shutil.which('dbus-run-session') and shutil.which('dconf') and shutil.which('gsettings'),
+                         'GNOME tools are needed for the isolated session test')
+    def test_real_settings_in_an_isolated_dbus_session(self):
+        schemas = subprocess.check_output(['gsettings', 'list-schemas'], text=True)
+        if 'org.gnome.Terminal.ProfilesList' not in schemas:
+            self.skipTest('GNOME Terminal schemas are not installed')
+        runtime = self.root / 'runtime'
+        runtime.mkdir(mode=0o700)
+        env = {**self.env, 'XDG_RUNTIME_DIR': str(runtime), 'GSETTINGS_BACKEND': 'dconf'}
+        env.pop('DCONF_PROFILE', None)
+        result = subprocess.run(['dbus-run-session', '--', 'python3', str(ROOT / 'tests/desktop-session-check.py')],
+                                env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class RiceUpdateTests(Sandbox):
+    def test_remote_updates_are_used_and_local_edits_are_protected(self):
+        upstream = self.root / 'theme-source'
+        upstream.mkdir()
+        def git(*args):
+            return subprocess.run(['git', '-C', str(upstream), '-c', 'user.name=Test',
+                                   '-c', 'user.email=test@example.invalid', *args],
+                                  env=self.env, check=True, capture_output=True, text=True)
+        git('init', '-b', 'ubuntu-rice')
+        (upstream / 'rice').mkdir()
+        installer = upstream / 'rice/install.sh'
+        installer.write_text('#!/bin/bash\nprintf first > "$HOME/result"\n')
+        git('add', '.')
+        git('commit', '-m', 'First installer')
+        target = self.root / 'dotfiles'
+        target.mkdir()
+        env = {**self.env, 'DOTFILES_DIR': str(target), 'DOTFILES_RICE_REPOSITORY': str(upstream),
+               'DBUS_SESSION_BUS_ADDRESS': 'unused-in-fixture', 'DRY_RUN': 'false'}
+        command = ['bash', '-euc', 'source "$1"; source "$2"; setup_rice', 'rice-test',
+                   str(ROOT / 'scripts/common.sh'), str(ROOT / 'scripts/rice.sh')]
+        first = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual((self.user_home / 'result').read_text(), 'first')
+        installer.write_text('#!/bin/bash\nprintf updated > "$HOME/result"\n')
+        git('commit', '-am', 'Update installer without editing dotfiles')
+        second = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertEqual((self.user_home / 'result').read_text(), 'updated')
+        local = target / '.theme-repos/whitesur-rice/rice/install.sh'
+        local.write_text('# personal edits\n')
+        third = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertNotEqual(third.returncode, 0)
+        self.assertIn('Lokale endringer', third.stderr)
+        self.assertEqual(local.read_text(), '# personal edits\n')
