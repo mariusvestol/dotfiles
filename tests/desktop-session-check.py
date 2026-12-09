@@ -63,8 +63,12 @@ for path, name, command, binding in [
     for key, value in {'name': name, 'command': command, 'binding': binding}.items():
         put(flameshot.CUSTOM_SCHEMA + ':' + path, key, value)
 saved = dump(base)
+put(flameshot.INPUT_SCHEMA, 'xkb-options', ['caps:escape'])
+saved_keyboard = dump('/org/gnome/desktop/input-sources/')
 launcher = Path.home() / '.local/bin/flameshot-capture'
 flameshot.install_shortcut(launcher, backup / 'keys')
+assert ast.literal_eval(get(flameshot.INPUT_SCHEMA, 'xkb-options')) == ['caps:escape', flameshot.ALT_CTRL_SWAP]
+assert (backup / 'keys/gnome/input-sources.dconf').read_bytes() == saved_keyboard
 assert ast.literal_eval(get(media, 'custom-keybindings')) == [old, other, conflict]
 assert shlex.split(ast.literal_eval(get(flameshot.CUSTOM_SCHEMA + ':' + old, 'command'))) == [str(launcher)]
 assert ast.literal_eval(get(flameshot.CUSTOM_SCHEMA + ':' + old, 'binding')) == flameshot.BINDING

@@ -14,7 +14,7 @@ setup_flameshot() {
     fi
     link_config "$DOTFILES_DIR/config/bin/flameshot-capture.sh" "$HOME/.local/bin/flameshot-capture"
     if "$DRY_RUN"; then
-        log 'Flett inn Flameshot-farger og opprett Ctrl+Shift+S, med sikkerhetskopi'
+        log 'Flett inn Flameshot-farger og sett venstre Alt/Ctrl-bytte + fysisk Alt+Shift+S, med sikkerhetskopi'
         return
     fi
     require_command python3

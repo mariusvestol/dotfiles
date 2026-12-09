@@ -4,13 +4,13 @@ set -Eeuo pipefail
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DRY_RUN=false
 ASSUME_YES=false
-STEPS=(packages apps config terminal gnome dock flameshot rice)
+STEPS=(packages apps config terminal gnome dock flameshot tailscale rice)
 
 usage() {
     cat <<'EOF'
 Bruk: ./setup.sh [--only TRINN,...] [--dry-run] [--yes]
 
-Trinn: packages, apps, config, terminal, gnome, dock, flameshot, rice (standard: alle)
+Trinn: packages, apps, config, terminal, gnome, dock, flameshot, tailscale, rice (standard: alle)
 Enkeltkomponenter: nvim, tmux, glow, btop
   --only config       Installer innstillinger uten sudo eller nedlasting.
   --only packages    Installer apt-pakker, inkludert Neovim og tmux.
@@ -20,13 +20,14 @@ Enkeltkomponenter: nvim, tmux, glow, btop
   --only gnome       Last inn GNOME-innstillinger i gjeldende brukers sesjon.
   --only dock        Installer/aktiver dock og blur, ikoner og dock-innstillinger.
   --only terminal    Installer lys/mørk-bytte for terminal, glow og btop.
-  --only flameshot   Installer skjermbildeverktøyet og sett Ctrl+Shift+S.
+  --only flameshot   Installer skjermbildeverktøyet og fysisk venstre Alt+Shift+S.
+  --only tailscale   Installer Tailscale og aktiver tailscaled ved oppstart.
   --only nvim,glow,btop  Oppdater bare disse konfigurasjonene.
   --dry-run          Vis planlagte endringer uten å utføre dem.
   --yes              Last inn GNOME-innstillinger uten spørsmål.
   --help             Vis denne hjelpen.
 
-Kjør som vanlig bruker. Sudo brukes bare ved pakkeinstallasjon.
+Kjør som vanlig bruker. Sudo brukes til pakker og aktivering av tailscaled.
 EOF
 }
 
@@ -45,7 +46,7 @@ while (($#)); do
 done
 for step in "${STEPS[@]}"; do
     case "$step" in
-        packages|apps|config|themes|gnome|nvim|tmux|glow|btop|terminal|dock|flameshot|rice) ;;
+        packages|apps|config|themes|gnome|nvim|tmux|glow|btop|terminal|dock|flameshot|tailscale|rice) ;;
         *) printf 'Ukjent trinn: %s\n' "$step" >&2; exit 2 ;;
     esac
 done
@@ -68,11 +69,13 @@ source "$DOTFILES_DIR/scripts/dock.sh"
 source "$DOTFILES_DIR/scripts/flameshot.sh"
 # shellcheck source=scripts/rice.sh
 source "$DOTFILES_DIR/scripts/rice.sh"
+# shellcheck source=scripts/tailscale.sh
+source "$DOTFILES_DIR/scripts/tailscale.sh"
 trap 'printf "Feil på linje %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 trap cleanup EXIT
 
 # Always run prerequisites before their consumers, regardless of --only order.
-for step in packages apps config nvim tmux glow btop gnome terminal dock flameshot themes rice; do
+for step in packages apps config nvim tmux glow btop gnome terminal dock flameshot tailscale themes rice; do
     selected=false
     for requested in "${STEPS[@]}"; do
         if [[ "$requested" == "$step" ]]; then selected=true; break; fi

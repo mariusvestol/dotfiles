@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge Flameshot preferences and register Ctrl+Shift+S in the GNOME session."""
+"""Set up physical left Alt+Shift+S using the user's Alt/Ctrl swap in GNOME."""
 import ast
 import configparser
 import io
@@ -16,6 +16,8 @@ MEDIA_SCHEMA = 'org.gnome.settings-daemon.plugins.media-keys'
 CUSTOM_SCHEMA = MEDIA_SCHEMA + '.custom-keybinding'
 MANAGED_PATH = MEDIA_PATH + 'custom-keybindings/dotfiles-flameshot/'
 BINDING = '<Control><Shift>s'
+INPUT_SCHEMA = 'org.gnome.desktop.input-sources'
+ALT_CTRL_SWAP = 'ctrl:swap_lalt_lctl'
 
 
 def read(schema, key):
@@ -30,6 +32,15 @@ def is_capture_binding(value):
 
 
 def install_shortcut(launcher, backup):
+    # The physical left Alt key sends Control after this swap. Keep the GNOME
+    # accelerator as Control+Shift+S and retain all other keyboard options.
+    options = read(INPUT_SCHEMA, 'xkb-options')
+    if ALT_CTRL_SWAP not in options:
+        saved = subprocess.check_output(['dconf', 'dump', '/org/gnome/desktop/input-sources/'])
+        destination = backup / 'gnome/input-sources.dconf'
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(saved)
+        subprocess.run(['gsettings', 'set', INPUT_SCHEMA, 'xkb-options', repr(options + [ALT_CTRL_SWAP])], check=True)
     paths = read(MEDIA_SCHEMA, 'custom-keybindings')
     records = {path: {key: read(CUSTOM_SCHEMA + ':' + path, key)
                       for key in ('name', 'command', 'binding')} for path in paths}
@@ -95,5 +106,6 @@ if __name__ == '__main__':
     install_config(source, config / 'flameshot/flameshot.ini', backup)
     if os.environ.get('DBUS_SESSION_BUS_ADDRESS'):
         install_shortcut(Path.home() / '.local/bin/flameshot-capture', backup)
+        print('Flameshot: venstre Alt+Shift+S på tastaturet (Ctrl+Shift+S i GNOME etter Alt/Ctrl-bytte).')
     else:
         print('Snarveien må aktiveres fra GNOME-sesjonen: ./update.sh --only flameshot', file=sys.stderr)

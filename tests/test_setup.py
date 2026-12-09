@@ -173,7 +173,7 @@ class PackageTests(Sandbox):
         self.env['PATH'] = str(bindir)
         self.log = self.root / 'commands.jsonl'
         self.env['TEST_COMMAND_LOG'] = str(self.log)
-        for command in ['bash', 'dirname', 'date', 'sed', 'mktemp', 'rm', 'dpkg', 'apt-get']:
+        for command in ['bash', 'dirname', 'date', 'sed', 'mktemp', 'rm', 'dpkg', 'apt-get', 'python3']:
             (bindir / command).symlink_to(shutil.which(command))
         stub = '''#!/usr/bin/python3
 import json, os, pathlib, sys
@@ -183,10 +183,18 @@ with open(os.environ['TEST_COMMAND_LOG'], 'a') as stream:
     stream.write(json.dumps([name, *args]) + '\\n')
 if name == 'snap' and args[0] == 'list': sys.exit(1)
 if name == 'sudo' and args == ['apt-get', 'update'] and os.environ.get('TEST_FAIL_UPDATE'): sys.exit(42)
+if name == 'sudo' and args[:3] == ['apt-get', 'install', '-y'] and 'tailscale' in args:
+    target = pathlib.Path(sys.argv[0]).parent / 'tailscale'
+    target.write_text(pathlib.Path(sys.argv[0]).read_text())
+    target.chmod(0o755)
+if name == 'systemctl' and args[0] in ('is-enabled', 'is-active'):
+    sys.exit(0 if os.environ.get('TEST_TAILSCALE_READY') else 1)
+if name == 'tailscale':
+    print(json.dumps({'BackendState': 'Running' if os.environ.get('TEST_TAILSCALE_READY') else 'NeedsLogin'}))
 if name in ('curl', 'gpg'):
     pathlib.Path(args[args.index('--output') + 1]).write_text('fake download')
 '''
-        for command in ['sudo', 'curl', 'gpg', 'snap']:
+        for command in ['sudo', 'curl', 'gpg', 'snap', 'systemctl']:
             path = bindir / command
             path.write_text(stub)
             path.chmod(0o755)
@@ -212,6 +220,29 @@ if name in ('curl', 'gpg'):
     def test_dry_run_never_invokes_sudo_or_downloads(self):
         self.setup('--only', 'apps', '--dry-run')
         self.assertTrue(all(command[0] == 'snap' for command in self.commands()))
+
+    def test_tailscale_installs_official_repository_and_service_without_logging_in(self):
+        result = self.setup('--only', 'tailscale')
+        commands = self.commands()
+        urls = [arg for command in commands for arg in command if arg.startswith('https://')]
+        self.assertTrue(any(url.startswith('https://pkgs.tailscale.com/stable/') and url.endswith('.noarmor.gpg') for url in urls))
+        self.assertTrue(any(url.endswith('.tailscale-keyring.list') for url in urls))
+        self.assertIn(['sudo', 'apt-get', 'install', '-y', 'tailscale'], commands)
+        self.assertIn(['sudo', 'systemctl', 'enable', '--now', 'tailscaled'], commands)
+        self.assertIn('sudo tailscale up', result.stdout)
+        self.assertNotIn(['sudo', 'tailscale', 'up'], commands)
+        self.assertNotIn(['tailscale', 'up'], commands)
+        self.log.unlink()
+        self.env['TEST_TAILSCALE_READY'] = '1'
+        again = self.setup('--only', 'tailscale')
+        self.assertFalse(any(command[0] in ('sudo', 'curl') for command in self.commands()))
+        self.assertIn('installert og tilkoblet', again.stdout)
+
+    def test_tailscale_preview_never_installs_or_logs_in(self):
+        result = self.setup('--only', 'tailscale', '--dry-run')
+        self.assertIn('apt-get install -y tailscale', result.stdout)
+        self.assertIn('systemctl enable --now tailscaled', result.stdout)
+        self.assertTrue(all(command[0] == 'systemctl' for command in self.commands()))
 
 
 class GnomeTests(Sandbox):

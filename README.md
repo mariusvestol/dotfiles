@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Flameshot, VS Code og GNOME med Ubuntu Rice.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -13,7 +13,7 @@ cd dotfiles
 ./setup.sh
 ```
 
-Kjør som vanlig bruker. Scriptet bruker sudo til pakker og spør før
+Kjør som vanlig bruker. Scriptet bruker sudo til pakker og aktivering av Tailscale-tjenesten, og spør før
 GNOME-innstillinger importeres. Pakkeoppsettet retter seg mot Ubuntu 24.04;
 nedlasting av Chrome, VS Code, Slack og Spotify er satt opp for amd64.
 Dash to Dock og Blur my Shell installeres og aktiveres automatisk. Andre
@@ -29,9 +29,9 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Neovim, glow, btop, terminal, dock, Flameshot og Ubuntu Rice**.
+Dette oppdaterer **Neovim, glow, btop, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**.
 Det henter siste Ubuntu Rice-revisjon og installerer manglende dock-utvidelser,
-WhiteSur-ikoner, Flameshot-pakker og byggeverktøy. Den store apt-/Snap-listen
+WhiteSur-ikoner, Flameshot, Tailscale og byggeverktøy. Den store apt-/Snap-listen
 kjøres ikke på nytt. Programmene Neovim,
 glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
 Eksisterende konfigurasjoner sikkerhetskopieres før de erstattes.
@@ -43,6 +43,8 @@ Du kan også velge én eller flere deler:
 ./update.sh --only nvim,glow,btop
 ./update.sh --only terminal
 ./update.sh --only flameshot
+./update.sh --only tailscale
+./update.sh --only flameshot,tailscale
 ./update.sh --only rice
 ```
 
@@ -66,7 +68,8 @@ Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging
 ./setup.sh --only gnome             # Importer øvrige GNOME-innstillinger
 ./setup.sh --only dock              # Dock, blur, ikoner og favoritter
 ./setup.sh --only terminal          # Terminalprofiler og automatisk temabytte
-./setup.sh --only flameshot         # Program, farger og Ctrl+Shift+S
+./setup.sh --only flameshot         # Program, farger og fysisk venstre Alt+Shift+S
+./setup.sh --only tailscale         # Tailscale og tjenesten ved oppstart
 ./setup.sh --only packages,config   # Flere trinn, i riktig rekkefølge
 ./setup.sh --only gnome --yes        # Importer GNOME uten spørsmål
 ```
@@ -86,7 +89,8 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | btop | `config/btop/` | `~/.config/btop` (kopier, uten logger) |
 | Temabytte | `config/bin/`, `config/systemd/user/` | `~/.local/bin/` og systemd-brukertjenester |
 | Terminal | `gnome/terminal.dconf` | Lys, mørk og automatisk profil; eksisterende profiler beholdes |
-| Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og `Ctrl+Shift+S` i GNOME |
+| Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og fysisk venstre `Alt+Shift+S` (`Ctrl+Shift+S` i GNOME) |
+| Tailscale | `scripts/tailscale.sh` | Offisiell apt-pakke og systemtjenesten `tailscaled` |
 | Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK-temaer, bakgrunnspar og egen temabytte-tjeneste |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
@@ -116,13 +120,24 @@ palett, markør og gjennomsiktighet følger det lagrede oppsettet. Gamle btop-ve
 for sikker temaoppdatering må åpnes på nytt; nyere versjoner med SIGUSR2-handler
 kan lastes om mens de kjører. VS Code bruker Orange Light og Orange Juice Theme.
 
-Flameshot-trinnet installerer bare manglende pakker og setter `Ctrl+Shift+S`.
+Flameshot åpnes med **venstre Alt + Shift + S på det fysiske tastaturet**.
+Fordi venstre Alt og Ctrl er byttet om, registrerer GNOME dette som **Ctrl + Shift + S**.
+Flameshot-trinnet installerer manglende pakker og setter både tastaturbyttet og
+snarveien, også når du bare kjører `--only flameshot`. Andre tastaturalternativer
+beholdes; tidligere innstillinger lagres i `BACKUP/gnome/input-sources.dconf`.
 En gammel `flameshot gui`-snarvei gjenbrukes, og andre snarveier beholdes. Dersom
 en annen egendefinert snarvei bruker akkurat samme tastekombinasjon, frigjøres
 den etter sikkerhetskopiering. Startskriptet bruker riktig Qt-backend på Wayland,
 som beskrevet i [Flameshots veiledning](https://flameshot.org/docs/guide/wayland-help/).
 GNOME kan be om skjermbildetillatelse første gang. Fargeinnstillingene flettes
 inn uten å endre egen lagringsmappe eller historikk.
+
+Tailscale installeres automatisk av `setup.sh` og `update.sh` hvis det mangler.
+Skriptet bruker [Tailscales offisielle, signerte stable-repo](https://pkgs.tailscale.com/stable/)
+for Ubuntu/Debian og aktiverer `tailscaled` ved oppstart. Eksisterende innlogging
+beholdes. På en ny maskin kobler du til kontoen med `sudo tailscale up` og åpner
+innloggingslenken som vises, som beskrevet i [Tailscales Linux-veiledning](https://tailscale.com/docs/install/linux).
+Dette gjøres én gang; installasjonen kjører ikke `tailscale up` på nytt på dine vegne.
 
 ## Ubuntu Rice fra eget repo
 
