@@ -1,4 +1,5 @@
 .theme-repos/
+.app-repos/
 __pycache__/
 *.py[cod]
 *.swp

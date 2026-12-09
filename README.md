@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Music, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -29,9 +29,9 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Neovim, glow, btop, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**.
-Det henter siste Ubuntu Rice-revisjon og installerer manglende dock-utvidelser,
-WhiteSur-ikoner, Flameshot, Tailscale og byggeverktøy. Den store apt-/Snap-listen
+Dette oppdaterer **Music, Neovim, glow, btop, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**.
+Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
+WhiteSur-ikoner, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
 kjøres ikke på nytt. Programmene Neovim,
 glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
 Eksisterende konfigurasjoner sikkerhetskopieres før de erstattes.
@@ -46,12 +46,13 @@ Du kan også velge én eller flere deler:
 ./update.sh --only tailscale
 ./update.sh --only flameshot,tailscale
 ./update.sh --only rice
+./update.sh --only music
 ```
 
 Docken bruker Dash to Dock, Blur my Shell, WhiteSur-light-ikoner, 56-pikslers
 ikoner og favorittene fra det lagrede oppsettet. Blur-fargen påvirkes av
-bakgrunnsbildet. Bare installerte apper legges i docken; den lokale Music-forken
-installeres ikke av dette repoet, men vanlig GNOME Music brukes hvis den finnes.
+bakgrunnsbildet. Bare installerte apper legges i docken. Din Music-fork installeres
+før dock-trinnet og brukes som Music-favoritt; vanlig GNOME Music er reservevalg.
 På ny installasjon kan GNOME kreve **utlogging og innlogging** før utvidelsene
 lastes. Ubuntu Dock deaktiveres først når Dash to Dock faktisk kjører.
 Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging.
@@ -63,6 +64,7 @@ Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging
 ./setup.sh --only config            # Koble til innstillingene, uten sudo/nett
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
+./setup.sh --only music             # Din Music-fork fra main og nødvendige pakker
 ./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
 ./setup.sh --only themes            # Alias for rice
 ./setup.sh --only gnome             # Importer øvrige GNOME-innstillinger
@@ -91,6 +93,7 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | Terminal | `gnome/terminal.dconf` | Lys, mørk og automatisk profil; eksisterende profiler beholdes |
 | Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og fysisk venstre `Alt+Shift+S` (`Ctrl+Shift+S` i GNOME) |
 | Tailscale | `scripts/tailscale.sh` | Offisiell apt-pakke og systemtjenesten `tailscaled` |
+| Music | Separat `gnome-music`-repo, grenen `main` | Din Music-app, med kø, equalizer og egne fargeinnstillinger |
 | Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK, Chrome, GDM-innlogging, bakgrunnspar og Revolve Glitch-boot-tema |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
@@ -138,6 +141,29 @@ for Ubuntu/Debian og aktiverer `tailscaled` ved oppstart. Eksisterende innloggin
 beholdes. På en ny maskin kobler du til kontoen med `sudo tailscale up` og åpner
 innloggingslenken som vises, som beskrevet i [Tailscales Linux-veiledning](https://tailscale.com/docs/install/linux).
 Dette gjøres én gang; installasjonen kjører ikke `tailscale up` på nytt på dine vegne.
+
+## Music fra eget repo
+
+`./setup.sh` og `./update.sh` installerer din versjon fra
+[gnome-music/main](https://github.com/mariusvestol/gnome-music/tree/main).
+Bruk `./update.sh --only music` for å oppdatere bare Music. Hver kjøring henter
+siste `main` og kjører appens `install.sh`. Dermed følger også nye
+installasjonsregler og avhengigheter med uten endringer i dotfiles.
+Sudo brukes bare når nødvendige Ubuntu-pakker mangler. Det er ingen tidsstyrt oppdatering.
+
+Appen kjøres fra `.app-repos/gnome-music`, som holdes utenfor dotfiles-historikken.
+Behold denne mappen; startmenyen peker på den. En eventuell utviklingskopi i
+`~/gnome-music` beholdes. Arbeid som skal deles med andre maskiner må pushes
+til Music-repoets `main`. Oppdateringen stopper ved lokale endringer, egne commits
+eller avvikende historikk i den administrerte kopien. `DOTFILES_MUSIC_REPOSITORY`
+kan overstyre repo-adressen; grenen er alltid `main`.
+
+App-ID-en er fortsatt `org.gnome.Music.Mod`, så eksisterende lyd- og fargevalg
+beholdes. Musikkfiler og spillelister endres ikke av installasjonen.
+En tidligere startmenyoppføring sikkerhetskopieres i
+`~/.local/state/gnome-music-mod/backups/` før den erstattes. En ny kjøring
+reparerer også manglende ressurser, ikoner eller startmenyoppføring.
+Åpne Music på nytt etter en oppdatering for å bruke den nye versjonen.
 
 ## Ubuntu Rice fra eget repo
 
