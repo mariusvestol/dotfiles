@@ -14,7 +14,7 @@ setup_flameshot() {
     fi
     link_config "$DOTFILES_DIR/config/bin/flameshot-capture.sh" "$HOME/.local/bin/flameshot-capture"
     if "$DRY_RUN"; then
-        log 'Sett opp Flameshot, appmeny, skjermbildetillatelse og fysisk venstre Alt+Shift+S, med sikkerhetskopi'
+        log 'Sett opp Flameshot, markering uten forhåndsblink på GNOME/Wayland og fysisk venstre Alt+Shift+S, med sikkerhetskopi'
         return
     fi
     require_command python3

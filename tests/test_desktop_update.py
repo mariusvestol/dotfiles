@@ -183,19 +183,73 @@ class FlameshotTests(Sandbox):
     def test_preferences_merge_without_losing_save_path_or_history(self):
         target = self.user_home / '.config/flameshot/flameshot.ini'
         target.parent.mkdir(parents=True)
-        original = '[General]\nsavePath=/my pictures\nuploadHistoryMax=24\nuiColor=#ffffff\n'
+        original = ('[General]\nsavePath=/my pictures\nuploadHistoryMax=24\nuiColor=#ffffff\n'
+                    'saveAfterCopy=true\ncopyOnDoubleClick=true\n')
         target.write_text(original)
         backup = self.root / 'backup'
         flameshot.install_config(ROOT / 'config/flameshot/flameshot.ini', target, backup)
         self.assertIn('savePath=/my pictures', target.read_text())
         self.assertIn('uiColor=#ff9129', target.read_text())
         self.assertIn('uploadHistoryMax=24', target.read_text())
+        self.assertIn('saveAfterCopy=false', target.read_text())
+        self.assertIn('copyOnDoubleClick=false', target.read_text())
         saved = backup / target.relative_to(target.anchor)
         self.assertEqual(saved.read_text(), original)
         stamp = target.stat().st_mtime_ns
         flameshot.install_config(ROOT / 'config/flameshot/flameshot.ini', target, self.root / 'second-backup')
         self.assertEqual(target.stat().st_mtime_ns, stamp)
         self.assertFalse((self.root / 'second-backup').exists())
+
+    def test_flash_fix_leaves_x11_and_other_desktops_unchanged(self):
+        for desktop, session in [('ubuntu:GNOME', 'x11'), ('KDE', 'wayland'), ('', '')]:
+            with mock.patch.dict(os.environ, {**self.env, 'XDG_CURRENT_DESKTOP': desktop,
+                                             'XDG_SESSION_TYPE': session, 'WAYLAND_DISPLAY': ''}, clear=True), \
+                 mock.patch.object(flameshot, 'extension_installer') as installer:
+                flameshot.install_wayland_feedback(self.root / 'backup')
+                installer.assert_not_called()
+        self.assertFalse((self.root / 'backup').exists())
+
+    def test_flash_fix_preserves_extensions_and_backs_up_only_changes(self):
+        state = {'enabled-extensions': [dock.DASH, 'keep@example.com'],
+                 'disabled-extensions': [flameshot.NO_FLASH, 'keep-disabled@example.com']}
+        helper = mock.Mock()
+        helper.read_array.side_effect = lambda key: list(state[key])
+        helper.set_array.side_effect = lambda key, desired, current: state.update({key: desired})
+        helper.is_active.return_value = False  # First install needs a new GNOME login.
+        def output(command, **kwargs):
+            return 'GNOME Shell 46.0\n' if command[0] == 'gnome-shell' else b'[/]\nenabled-extensions=[\'keep@example.com\']\n'
+        backup = self.root / 'backup'
+        with mock.patch.dict(os.environ, {**self.env, 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME',
+                                         'XDG_SESSION_TYPE': 'wayland'}, clear=True), \
+             mock.patch.object(flameshot, 'extension_installer', return_value=helper), \
+             mock.patch.object(flameshot, 'read', return_value=False), \
+             mock.patch.object(flameshot.subprocess, 'check_output', side_effect=output), \
+             mock.patch.object(flameshot.subprocess, 'run') as run, \
+             mock.patch('builtins.print') as message:
+            flameshot.install_wayland_feedback(backup)
+            helper.install_missing.assert_called_once_with(flameshot.NO_FLASH, '46', backup, minimum=1)
+            self.assertEqual(state['enabled-extensions'], [dock.DASH, 'keep@example.com', flameshot.NO_FLASH])
+            self.assertEqual(state['disabled-extensions'], ['keep-disabled@example.com'])
+            self.assertTrue((backup / 'gnome/flameshot-extensions.dconf').is_file())
+            self.assertIn('Logg ut og inn', message.call_args.args[0])
+            run.assert_called_once_with(['gnome-extensions', 'enable', flameshot.NO_FLASH], capture_output=True, text=True)
+            helper.is_active.return_value = True
+            flameshot.install_wayland_feedback(self.root / 'second')
+            self.assertFalse((self.root / 'second').exists())
+            self.assertEqual(helper.set_array.call_count, 2)
+            self.assertIn('er aktiv', message.call_args.args[0])
+
+    def test_existing_flash_extension_does_not_download_or_modify_dock_requirements(self):
+        extension = self.user_home / '.local/share/gnome-shell/extensions' / flameshot.NO_FLASH
+        extension.mkdir(parents=True)
+        (extension / 'metadata.json').write_text(json.dumps({
+            'uuid': flameshot.NO_FLASH, 'shell-version': ['46'], 'version': 1,
+        }))
+        helper = flameshot.extension_installer()
+        with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(helper, 'urlopen') as network:
+            helper.install_missing(flameshot.NO_FLASH, '46', self.root / 'backup', minimum=1)
+            network.assert_not_called()
+        self.assertEqual(helper.MINIMUM, {dock.DASH: 111, dock.BLUR: 78})
 
     @unittest.skipUnless(Path('/usr/share/applications/org.flameshot.Flameshot.desktop').is_file(),
                          'Flameshot desktop entry is needed for the installation check')

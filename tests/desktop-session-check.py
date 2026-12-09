@@ -63,6 +63,10 @@ with mock.patch.object(theme.subprocess, 'run', wraps=subprocess.run) as run:
     assert not any(call.args[0][1] in ('load', 'set', 'reset') for call in run.call_args_list)
 
 media = flameshot.MEDIA_SCHEMA
+# gsettings booleans use lowercase GVariant syntax, unlike Python literals.
+for value in ('true', 'false'):
+    subprocess.run(['gsettings', 'set', 'org.gnome.desktop.interface', 'enable-animations', value], check=True)
+    assert flameshot.read('org.gnome.desktop.interface', 'enable-animations') is (value == 'true')
 base = flameshot.MEDIA_PATH
 old = base + 'custom-keybindings/custom0/'
 other = base + 'custom-keybindings/custom1/'

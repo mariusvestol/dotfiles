@@ -2,6 +2,7 @@
 """Set up physical left Alt+Shift+S using the user's Alt/Ctrl swap in GNOME."""
 import ast
 import configparser
+import importlib.util
 import io
 import json
 import os
@@ -20,6 +21,48 @@ BINDING = '<Control><Shift>s'
 INPUT_SCHEMA = 'org.gnome.desktop.input-sources'
 ALT_CTRL_SWAP = 'ctrl:swap_lalt_lctl'
 APP_ID = 'org.flameshot.Flameshot'
+NO_FLASH = 'disable-flash@dev.gafert.org'
+
+
+def extension_installer():
+    # Reuse compatible downloads and metadata checks without installing or
+    # activating the dock extensions from this targeted Flameshot update.
+    spec = importlib.util.spec_from_file_location('dotfiles_extensions', Path(__file__).with_name('install-dock.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def install_wayland_feedback(backup):
+    desktop = os.environ.get('XDG_CURRENT_DESKTOP', '').lower().split(':')
+    wayland = os.environ.get('XDG_SESSION_TYPE') == 'wayland' or os.environ.get('WAYLAND_DISPLAY')
+    if 'gnome' not in desktop or not wayland:
+        return
+    extensions = extension_installer()
+    version = subprocess.check_output(['gnome-shell', '--version'], text=True)
+    shell = re.search(r'\d+', version)[0]
+    # GNOME's non-interactive Screenshot API flashes before Flameshot opens
+    # its editor. This extension changes only that API's flash argument;
+    # screenshot permissions and the normal GNOME screenshot UI stay intact.
+    extensions.install_missing(NO_FLASH, shell, backup, minimum=1)
+    enabled = extensions.read_array('enabled-extensions')
+    disabled = extensions.read_array('disabled-extensions')
+    desired_enabled = list(dict.fromkeys(enabled + [NO_FLASH]))
+    desired_disabled = [uuid for uuid in disabled if uuid != NO_FLASH]
+    if enabled != desired_enabled or disabled != desired_disabled:
+        saved = backup / 'gnome/flameshot-extensions.dconf'
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        saved.write_bytes(subprocess.check_output(['dconf', 'dump', '/org/gnome/shell/']))
+        extensions.set_array('disabled-extensions', desired_disabled, disabled)
+        extensions.set_array('enabled-extensions', desired_enabled, enabled)
+    subprocess.run(['gnome-extensions', 'enable', NO_FLASH], capture_output=True, text=True)
+    disabled_globally = read('org.gnome.shell', 'disable-user-extensions')
+    if disabled_globally:
+        print('Blink-fiksen er installert, men GNOME-utvidelser er slått av globalt. Aktiver dem i Utvidelser.')
+    elif extensions.is_active(NO_FLASH):
+        print('Flameshot: markering uten GNOMEs forhåndsblink og kameralyd er aktiv.')
+    else:
+        print('Flameshot: blink-fiksen er installert. Logg ut og inn én gang for å laste den nye GNOME-utvidelsen.')
 
 
 def portal_call(method, signature, arguments):
@@ -88,8 +131,10 @@ def install_desktop(launcher, target, backup, source=Path('/usr/share/applicatio
 
 
 def read(schema, key):
-    value = subprocess.check_output(['gsettings', 'get', schema, key], text=True)
-    return ast.literal_eval(value.removeprefix('@as ').strip())
+    value = subprocess.check_output(['gsettings', 'get', schema, key], text=True).strip()
+    if value in ('true', 'false'):
+        return value == 'true'
+    return ast.literal_eval(value.removeprefix('@as '))
 
 
 def is_capture_binding(value):
@@ -178,6 +223,7 @@ if __name__ == '__main__':
         install_shortcut(launcher, backup)
         if 'gnome' in os.environ.get('XDG_CURRENT_DESKTOP', '').lower().split(':'):
             install_permission(backup)
+            install_wayland_feedback(backup)
         print('Flameshot: venstre Alt+Shift+S på tastaturet (Ctrl+Shift+S i GNOME etter Alt/Ctrl-bytte).')
         if subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'flameshot'], stdout=subprocess.DEVNULL).returncode == 0:
             print('Flameshot kjører allerede. Avslutt via systemstatusikonet én gang for å ta i bruk ny oppstart.')

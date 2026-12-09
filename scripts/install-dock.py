@@ -29,26 +29,30 @@ def extension_roots():
     ]
 
 
-def compatible_metadata(uuid, shell):
+def compatible_metadata(uuid, shell, minimum=None):
+    if minimum is None:
+        minimum = MINIMUM[uuid]
     for root in extension_roots():
         file = root / uuid / 'metadata.json'
         if file.is_file():
             metadata = json.loads(file.read_text())
             # A user extension shadows the system copy, even if incompatible.
             return metadata.get('uuid') == uuid and shell in metadata.get('shell-version', []) \
-                and metadata.get('version', 0) >= MINIMUM[uuid]
+                and metadata.get('version', 0) >= minimum
     return False
 
 
-def install_missing(uuid, shell, backup):
-    if compatible_metadata(uuid, shell):
+def install_missing(uuid, shell, backup, minimum=None):
+    if minimum is None:
+        minimum = MINIMUM[uuid]
+    if compatible_metadata(uuid, shell, minimum):
         print(f'Beholder installert {uuid}')
         return
     query = urlencode({'uuid': uuid, 'shell_version': shell})
     with urlopen(BASE + '/extension-info/?' + query, timeout=30) as response:
         info = json.load(response)
     release = info.get('shell_version_map', {}).get(shell)
-    if info.get('uuid') != uuid or not release or release['version'] < MINIMUM[uuid]:
+    if info.get('uuid') != uuid or not release or release['version'] < minimum:
         raise RuntimeError(f'Ingen kompatibel utgave av {uuid} for de lagrede innstillingene på GNOME {shell}.')
     url = BASE + '/download-extension/' + quote(uuid) + '.shell-extension.zip?' + urlencode({'version_tag': release['pk']})
     with tempfile.TemporaryDirectory(prefix='dotfiles-extension-') as temporary:

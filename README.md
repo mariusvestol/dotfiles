@@ -155,7 +155,21 @@ tillatelsen ble lagret. Andre appers tillatelser beholdes; tidligere Flameshot-v
 lagres i `BACKUP/gnome/flameshot-permission.json`. Dette krever ikke Flatpak.
 Hvis Flameshot allerede kjører ved første oppdatering, avslutt det via
 systemstatusikonet én gang; neste snarvei starter det med det nye oppsettet.
-Fargeinnstillingene flettes inn uten å endre egen lagringsmappe eller historikk.
+Farger og valgene `saveAfterCopy=false` og `copyOnDoubleClick=false` flettes inn
+uten å endre egen lagringsmappe eller historikk. Marker et område, slipp musen og
+juster eller tegn før **Ctrl+C** kopierer det. **Esc** avbryter; **Ctrl+S** lagrer bare når du selv velger det.
+
+På **GNOME/Wayland** installerer Flameshot-trinnet også
+[Disable Screenshot Flash and Sound](https://extensions.gnome.org/extension/10009/disable-screenshot-flash-and-sound/)
+i en utgave kompatibel med GNOME-versjonen. Den fjerner GNOMEs forhåndsblink og
+kameralyd når Flameshot henter bildet som markeringsvinduet bruker.
+**Logg ut og inn én gang etter første installasjon**, slik at GNOME laster utvidelsen.
+Skriptet viser om den er aktiv eller venter på ny innlogging. Andre animasjoner,
+lyder, skjermbildetillatelser og GNOMEs egen skjermbildemeny beholdes. Utvidelsen
+installeres ikke på X11, der denne PC-ens Flameshot allerede åpnes uten blink.
+Eksisterende utvidelser beholdes; endret utvidelsesvalg sikkerhetskopieres i
+`BACKUP/gnome/flameshot-extensions.dconf`. En installert kompatibel utgave brukes
+igjen uten ny nedlasting.
 
 Tailscale installeres automatisk av `setup.sh` og `update.sh` hvis det mangler.
 Skriptet bruker [Tailscales offisielle, signerte stable-repo](https://pkgs.tailscale.com/stable/)
