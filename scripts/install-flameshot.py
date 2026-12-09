@@ -3,6 +3,7 @@
 import ast
 import configparser
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -18,6 +19,72 @@ MANAGED_PATH = MEDIA_PATH + 'custom-keybindings/dotfiles-flameshot/'
 BINDING = '<Control><Shift>s'
 INPUT_SCHEMA = 'org.gnome.desktop.input-sources'
 ALT_CTRL_SWAP = 'ctrl:swap_lalt_lctl'
+APP_ID = 'org.flameshot.Flameshot'
+
+
+def portal_call(method, signature, arguments):
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    try:
+        return bus.call_sync('org.freedesktop.impl.portal.PermissionStore',
+                             '/org/freedesktop/impl/portal/PermissionStore',
+                             'org.freedesktop.impl.portal.PermissionStore', method,
+                             GLib.Variant(signature, arguments), None,
+                             Gio.DBusCallFlags.NONE, 10000, None).unpack()
+    except GLib.Error as error:
+        if method == 'Lookup' and Gio.DBusError.get_remote_error(error) == 'org.freedesktop.portal.Error.NotFound':
+            return ({}, None)
+        raise RuntimeError(f'Kunne ikke sette opp Flameshots skjermbildetillatelse: {error}') from error
+
+
+def install_permission(backup):
+    # SetPermission changes only Flameshot. In particular, do not grant the
+    # empty app ID: that would authorize every unidentified native application.
+    previous = portal_call('Lookup', '(ss)', ('screenshot', 'screenshot'))[0].get(APP_ID)
+    if previous == ['yes']:
+        return
+    destination = backup / 'gnome/flameshot-permission.json'
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open('x') as saved:
+        os.chmod(destination, 0o600)
+        json.dump({'table': 'screenshot', 'id': 'screenshot', 'app': APP_ID, 'permissions': previous}, saved)
+        saved.write('\n')
+    portal_call('SetPermission', '(sbssas)', ('screenshot', True, 'screenshot', APP_ID, ['yes']))
+    actual = portal_call('Lookup', '(ss)', ('screenshot', 'screenshot'))[0].get(APP_ID)
+    if actual != ['yes']:
+        raise RuntimeError('Flameshots skjermbildetillatelse ble ikke lagret.')
+
+
+def install_desktop(launcher, target, backup, source=Path('/usr/share/applications') / (APP_ID + '.desktop')):
+    if not source.is_file():
+        raise RuntimeError(f'Mangler Flameshots appstarter: {source}')
+    # Desktop Exec uses both string escaping and argv escaping, not shell quoting.
+    quoted = str(launcher).replace('%', '%%')
+    for character in ('\\', '"', '`', '$'):
+        quoted = quoted.replace(character, '\\' + character)
+    quoted = '"' + quoted.replace('\\', '\\\\') + '"'
+    lines = []
+    for line in source.read_text().splitlines(keepends=True):
+        match = re.match(r'Exec=(?:/usr/bin/)?flameshot(?=\s|$)(.*)', line)
+        if match:
+            line = f'Exec=/usr/bin/bash {quoted} --run{match[1]}\n'
+        elif line.startswith('DBusActivatable='):
+            line = 'DBusActivatable=false\n'
+        lines.append(line)
+    desired = ''.join(lines)
+    if target.is_file() and not target.is_symlink() and target.read_text() == desired:
+        return
+    if target.exists() or target.is_symlink():
+        saved = backup / target.relative_to(target.anchor)
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(target, saved, follow_symlinks=False)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pending = target.with_name('.dotfiles-' + target.name)
+    pending.unlink(missing_ok=True)
+    pending.write_text(desired)
+    pending.replace(target)
+    if shutil.which('update-desktop-database'):
+        subprocess.run(['update-desktop-database', str(target.parent)], check=True)
 
 
 def read(schema, key):
@@ -104,8 +171,15 @@ if __name__ == '__main__':
     source, backup = map(Path, sys.argv[1:])
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
     install_config(source, config / 'flameshot/flameshot.ini', backup)
+    launcher = Path.home() / '.local/bin/flameshot-capture'
+    data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
+    install_desktop(launcher, data / 'applications' / (APP_ID + '.desktop'), backup)
     if os.environ.get('DBUS_SESSION_BUS_ADDRESS'):
-        install_shortcut(Path.home() / '.local/bin/flameshot-capture', backup)
+        install_shortcut(launcher, backup)
+        if 'gnome' in os.environ.get('XDG_CURRENT_DESKTOP', '').lower().split(':'):
+            install_permission(backup)
         print('Flameshot: venstre Alt+Shift+S på tastaturet (Ctrl+Shift+S i GNOME etter Alt/Ctrl-bytte).')
+        if subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'flameshot'], stdout=subprocess.DEVNULL).returncode == 0:
+            print('Flameshot kjører allerede. Avslutt via systemstatusikonet én gang for å ta i bruk ny oppstart.')
     else:
         print('Snarveien må aktiveres fra GNOME-sesjonen: ./update.sh --only flameshot', file=sys.stderr)

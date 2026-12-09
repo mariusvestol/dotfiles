@@ -6,7 +6,7 @@ setup_rice() {
     local checkout="$DOTFILES_DIR/.theme-repos/whitesur-rice"
     if "$DRY_RUN"; then
         log "Hent siste $branch fra $repository og kjør rice/install.sh"
-        log 'Ubuntu Rice oppdaterer GTK, bakgrunnspar, Chrome, GDM-innlogging og Revolve Glitch som boot-tema'
+        log 'Ubuntu Rice oppdaterer GTK, bakgrunnspar, Chrome/Slack, GDM-innlogging og Revolve Glitch som boot-tema'
         log 'Sudo brukes til manglende pakker og endret Plymouth/GDM; uendrede systemtemaer hoppes over'
         return
     fi

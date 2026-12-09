@@ -147,10 +147,15 @@ snarveien, også når du bare kjører `--only flameshot`. Andre tastaturalternat
 beholdes; tidligere innstillinger lagres i `BACKUP/gnome/input-sources.dconf`.
 En gammel `flameshot gui`-snarvei gjenbrukes, og andre snarveier beholdes. Dersom
 en annen egendefinert snarvei bruker akkurat samme tastekombinasjon, frigjøres
-den etter sikkerhetskopiering. Startskriptet bruker riktig Qt-backend på Wayland,
-som beskrevet i [Flameshots veiledning](https://flameshot.org/docs/guide/wayland-help/).
-GNOME kan be om skjermbildetillatelse første gang. Fargeinnstillingene flettes
-inn uten å endre egen lagringsmappe eller historikk.
+den etter sikkerhetskopiering. Både snarveien og appmenyen bruker riktig Qt-backend
+på Wayland og app-identiteten `org.flameshot.Flameshot`. Oppdateringen gir denne
+appen skjermbildetillatelse i GNOME, som beskrevet i
+[Flameshots veiledning](https://flameshot.org/docs/guide/wayland-help/), og sjekker at
+tillatelsen ble lagret. Andre appers tillatelser beholdes; tidligere Flameshot-valg
+lagres i `BACKUP/gnome/flameshot-permission.json`. Dette krever ikke Flatpak.
+Hvis Flameshot allerede kjører ved første oppdatering, avslutt det via
+systemstatusikonet én gang; neste snarvei starter det med det nye oppsettet.
+Fargeinnstillingene flettes inn uten å endre egen lagringsmappe eller historikk.
 
 Tailscale installeres automatisk av `setup.sh` og `update.sh` hvis det mangler.
 Skriptet bruker [Tailscales offisielle, signerte stable-repo](https://pkgs.tailscale.com/stable/)
@@ -215,9 +220,12 @@ Ikonene styres fortsatt av dock-trinnet. Ubuntu Rice følger GNOMEs lys/mørk-va
 noen GTK 4-apper må åpnes på nytt for å lese ny CSS. Velg WhiteSur Nord eller
 Mojave Nord én gang i bakgrunnsvelgeren for et matchende lys/mørk-par.
 
-Google Chrome får også GTK-tema og GNOMEs tittellinje med vindusknapper via Rice.
-Hvis Chrome er åpen når du oppdaterer, avslutt den helt via **Avslutt** i Chrome-menyen
-og åpne den igjen fra docken/appmenyen. Da brukes Rice-temaet og systemets lys/mørk-modus.
+Google Chrome og Slack får GNOMEs tittellinje med WhiteSur-vindusknapper til venstre
+via Rice. Oppstart fra docken/appmenyen bruker X11, via Xwayland i en Wayland-sesjon,
+for å få samme ramme som referanse-PC-en. Xwayland installeres hvis det mangler.
+Skrivebordet beholder sin valgte sesjon. Chrome får også GTK-tema og systemets lys/mørk-modus.
+Hvis programmene er åpne når du oppdaterer, avslutt dem helt via **Avslutt** i
+appmenyen og åpne dem igjen fra docken/appmenyen én gang.
 Integrasjonen og lokale sikkerhetskopier av profilinnstillinger vedlikeholdes av
 Rice-repoet, og følger med `./update.sh --only rice`.
 

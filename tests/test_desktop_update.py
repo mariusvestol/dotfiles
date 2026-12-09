@@ -197,6 +197,8 @@ class FlameshotTests(Sandbox):
         self.assertEqual(target.stat().st_mtime_ns, stamp)
         self.assertFalse((self.root / 'second-backup').exists())
 
+    @unittest.skipUnless(Path('/usr/share/applications/org.flameshot.Flameshot.desktop').is_file(),
+                         'Flameshot desktop entry is needed for the installation check')
     def test_only_missing_flameshot_package_is_installed(self):
         bindir = self.root / 'bin'
         bindir.mkdir()
@@ -229,6 +231,108 @@ class FlameshotTests(Sandbox):
             result = subprocess.run([str(ROOT / 'config/bin/flameshot-capture.sh'), '--clipboard'],
                                     env={**env, 'XDG_SESSION_TYPE': session}, capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout.strip(), expected)
+
+    def test_menu_and_shortcut_use_the_same_app_id_without_losing_arguments(self):
+        bindir = self.root / 'bin'
+        bindir.mkdir()
+        runner = bindir / 'systemd-run'
+        runner.write_text('#!/usr/bin/python3\nimport json, os, sys\n'
+                          'print(json.dumps([os.environ.get("QT_QPA_PLATFORM"), sys.argv[1:]]))\n')
+        runner.chmod(0o755)
+        env = {**self.env, 'PATH': str(bindir) + os.pathsep + self.env['PATH'],
+               'DBUS_SESSION_BUS_ADDRESS': 'test-only', 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME',
+               'XDG_SESSION_TYPE': 'wayland'}
+        for arguments, expected in [(['--clipboard'], ['gui', '--clipboard']),
+                                    (['--run', 'gui', '--delay', '500'], ['gui', '--delay', '500']),
+                                    (['--run'], []),
+                                    (['--run', 'config'], ['config'])]:
+            result = subprocess.run([str(ROOT / 'config/bin/flameshot-capture.sh'), *arguments],
+                                    env=env, capture_output=True, text=True, check=True)
+            platform, argv = json.loads(result.stdout)
+            self.assertEqual(platform, 'wayland')
+            self.assertEqual(argv[:4], ['--user', '--scope', '--quiet', '--collect'])
+            self.assertRegex(argv[4], r'^--unit=app-org\.flameshot\.Flameshot-\d+\.scope$')
+            self.assertEqual(argv[5:], ['--', 'flameshot', *expected])
+
+    @unittest.skipUnless(shutil.which('dbus-run-session') and Path('/usr/libexec/xdg-permission-store').is_file(),
+                         'Portal permission store is needed for the isolated permission check')
+    def test_scoped_permission_in_real_isolated_portal(self):
+        code = '''
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from test_desktop_update import flameshot
+backup = Path.home() / 'backup'
+call = flameshot.portal_call
+app = flameshot.APP_ID
+# First install: the screenshot table does not even exist yet.
+flameshot.install_permission(backup)
+assert json.loads((backup / 'gnome/flameshot-permission.json').read_text())['permissions'] is None
+assert (backup / 'gnome/flameshot-permission.json').stat().st_mode & 0o777 == 0o600
+assert call('Lookup', '(ss)', ('screenshot', 'screenshot'))[0] == {app: ['yes']}
+flameshot.install_permission(Path.home() / 'no-change')
+assert not (Path.home() / 'no-change').exists()
+# Existing denial, another app, and an anonymous denial must all be handled independently.
+for name in [app, 'org.example.KeepMe', '']:
+    call('SetPermission', '(sbssas)', ('screenshot', True, 'screenshot', name, ['no']))
+second = Path.home() / 'second'
+flameshot.install_permission(second)
+assert json.loads((second / 'gnome/flameshot-permission.json').read_text())['permissions'] == ['no']
+assert call('Lookup', '(ss)', ('screenshot', 'screenshot'))[0] == {
+    app: ['yes'], 'org.example.KeepMe': ['no'], '': ['no']}
+'''
+        result = subprocess.run(['dbus-run-session', '--', '/usr/bin/python3', '-c', code, str(ROOT / 'tests')],
+                                env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_permission_failure_does_not_report_success(self):
+        with mock.patch.object(flameshot, 'portal_call', side_effect=RuntimeError('portal unavailable')):
+            with self.assertRaisesRegex(RuntimeError, 'portal unavailable'):
+                flameshot.install_permission(self.root / 'backup')
+
+    def test_desktop_actions_backup_and_quoting_with_real_gio(self):
+        launcher = self.user_home / 'path $special %test \\ "quotes"' / 'capture'
+        launcher.parent.mkdir()
+        launcher.write_text('#!/bin/bash\nexec /usr/bin/python3 - "$@" <<\'PY\'\n'
+                            'import json, os, sys\nfrom pathlib import Path\n'
+                            'Path(os.environ["CAPTURE_LOG"]).write_text(json.dumps(sys.argv[1:]))\nPY\n')
+        launcher.chmod(0o755)
+        source = self.root / 'source.desktop'
+        source.write_text('[Desktop Entry]\nType=Application\nName=Flameshot\nExec=flameshot\n'
+                          'StartupWMClass=flameshot\nActions=Capture;\nDBusActivatable=true\n'
+                          '[Desktop Action Capture]\nName=Capture\nExec=flameshot gui --delay 500\n')
+        target = self.user_home / '.local/share/applications/org.flameshot.Flameshot.desktop'
+        target.parent.mkdir(parents=True)
+        previous = self.root / 'personal.desktop'
+        previous.write_text('keep old entry\n')
+        target.symlink_to(previous)
+        backup = self.root / 'backup'
+        flameshot.install_desktop(launcher, target, backup, source)
+        self.assertFalse(target.is_symlink())
+        self.assertTrue((backup / target.relative_to(target.anchor)).is_symlink())
+        self.assertEqual(previous.read_text(), 'keep old entry\n')
+        flameshot.install_desktop(launcher, target, self.root / 'second', source)
+        self.assertFalse((self.root / 'second').exists())
+        code = '''
+import json, os, sys, time
+from pathlib import Path
+from gi.repository import Gio
+app = Gio.DesktopAppInfo.new_from_filename(sys.argv[1])
+assert app.get_startup_wm_class() == 'flameshot'
+log = Path(os.environ['CAPTURE_LOG'])
+for action, expected in [(None, ['--run']), ('Capture', ['--run', 'gui', '--delay', '500'])]:
+    if action: app.launch_action(action, None)
+    else: app.launch([], None)
+    for _ in range(200):
+        if log.exists(): break
+        time.sleep(.01)
+    assert json.loads(log.read_text()) == expected
+    log.unlink()
+'''
+        result = subprocess.run(['dbus-run-session', '--', '/usr/bin/python3', '-c', code, str(target)],
+                                env={**self.env, 'CAPTURE_LOG': str(self.root / 'arguments.json')},
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 class DesktopSessionTests(Sandbox):
