@@ -169,9 +169,12 @@ allerede er riktig, hoppes denne systemendringen over. Mainframe er også tilgje
 for manuelt valg; en vanlig Rice-oppdatering velger Revolve igjen.
 
 **Innloggingsskjermen før skrivebordet er GDM.** Rice-trinnet installerer et eget
-mørkt Rice-tema med WhiteSur Nord-bakgrunn også der. Første aktivering krever sudo;
-temaet vises når GDM starter igjen, for eksempel ved neste omstart. Skriptet avslutter
-ikke økten din. Skrivebordet følger fortsatt lys/mørk-valget etter innlogging.
+mørkt Rice-tema der. Bakgrunnen følger automatisk bildet du velger i GNOME,
+inkludert aktiv lys/mørk-variant, via `whitesur-rice-background.service`.
+Første aktivering krever sudo; senere bildebytter synkroniseres uten passord eller
+ny kjøring av `update.sh`. En egen PNG-kopi gjør bildet tilgjengelig før innlogging.
+Temaet vises når GDM starter igjen, for eksempel ved neste omstart. Skriptet avslutter
+ikke økten din. Revolve Glitch er fortsatt den separate oppstartsanimasjonen.
 GDM-temaet pakkes separat fra Yaru, og tidligere temavalg kan gjenopprettes med
 `sudo python3 .theme-repos/whitesur-rice/rice/gdm.py --restore`.
 
