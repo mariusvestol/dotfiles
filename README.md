@@ -238,6 +238,9 @@ Google Chrome og Slack får GNOMEs tittellinje med WhiteSur-vindusknapper til ve
 via Rice. Oppstart fra docken/appmenyen bruker X11, via Xwayland i en Wayland-sesjon,
 for å få samme ramme som referanse-PC-en. Xwayland installeres hvis det mangler.
 Skrivebordet beholder sin valgte sesjon. Chrome får også GTK-tema og systemets lys/mørk-modus.
+Slack settes automatisk til **Preferences → Appearance → Color Mode → System**, slik
+at også innholdet følger systemets lys/mørk-valg. Bare dette utseendevalget endres;
+innlogginger, arbeidsområder og øvrige innstillinger beholdes, med privat sikkerhetskopi.
 Hvis programmene er åpne når du oppdaterer, avslutt dem helt via **Avslutt** i
 appmenyen og åpne dem igjen fra docken/appmenyen én gang.
 Integrasjonen og lokale sikkerhetskopier av profilinnstillinger vedlikeholdes av
