@@ -13,7 +13,7 @@ cd dotfiles
 ./setup.sh
 ```
 
-Kjør som vanlig bruker. Scriptet bruker sudo til pakker, Tailscale-tjenesten og endret boot-tema, og spør før
+Kjør som vanlig bruker. Scriptet bruker sudo til pakker, Tailscale-tjenesten og endrede boot-/innloggingstemaer, og spør før
 GNOME-innstillinger importeres. Pakkeoppsettet retter seg mot Ubuntu 24.04;
 nedlasting av Chrome, VS Code, Slack og Spotify er satt opp for amd64.
 Dash to Dock og Blur my Shell installeres og aktiveres automatisk. Andre
@@ -91,7 +91,7 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | Terminal | `gnome/terminal.dconf` | Lys, mørk og automatisk profil; eksisterende profiler beholdes |
 | Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og fysisk venstre `Alt+Shift+S` (`Ctrl+Shift+S` i GNOME) |
 | Tailscale | `scripts/tailscale.sh` | Offisiell apt-pakke og systemtjenesten `tailscaled` |
-| Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK-temaer, bakgrunnspar, temabytte og Revolve Glitch-boot-tema |
+| Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK, Chrome, GDM-innlogging, bakgrunnspar og Revolve Glitch-boot-tema |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
 | GNOME | `gnome/*.dconf` | Valgte desktop- og extension-innstillinger |
@@ -167,6 +167,13 @@ Plymouth-pakker, registrerer temaene og velger Revolve. Endrede boot-filer eller
 standardvalg oppdateres med sudo, inkludert initramfs for neste oppstart. Hvis alt
 allerede er riktig, hoppes denne systemendringen over. Mainframe er også tilgjengelig
 for manuelt valg; en vanlig Rice-oppdatering velger Revolve igjen.
+
+**Innloggingsskjermen før skrivebordet er GDM.** Rice-trinnet installerer et eget
+mørkt Rice-tema med WhiteSur Nord-bakgrunn også der. Første aktivering krever sudo;
+temaet vises når GDM starter igjen, for eksempel ved neste omstart. Skriptet avslutter
+ikke økten din. Skrivebordet følger fortsatt lys/mørk-valget etter innlogging.
+GDM-temaet pakkes separat fra Yaru, og tidligere temavalg kan gjenopprettes med
+`sudo python3 .theme-repos/whitesur-rice/rice/gdm.py --restore`.
 
 Ubuntu Rice tar egne sikkerhetskopier under `~/.local/state/whitesur-rice/backups/`.
 Se [installasjonsveiledningen](https://github.com/mariusvestol/whitesur-rice/blob/main/rice/README.md)
