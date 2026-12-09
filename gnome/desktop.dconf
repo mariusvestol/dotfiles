@@ -1,6 +1,6 @@
 [input-sources]
 sources=[('xkb', 'no')]
-xkb-options=['ctrl:swap_lalt_lctl', 'altwin:swap_alt_win']
+xkb-options=['ctrl:swap_lalt_lctl']
 
 [interface]
 cursor-theme='WhiteSur-cursors'

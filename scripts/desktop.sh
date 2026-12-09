@@ -27,6 +27,22 @@ setup_gnome() {
     log "GNOME-sikkerhetskopi: $BACKUP_DIR/gnome"
     dconf load /org/gnome/desktop/ < "$WORK_DIR/desktop.dconf"
     dconf load /org/gnome/shell/ < "$WORK_DIR/shell.dconf"
+    setup_keyboard
     log 'Dock og blur aktiveres av dock-trinnet; øvrige utvidelser velges i Extension Manager'
     printf 'Bare docken: ./update.sh --only dock\n'
+}
+
+setup_keyboard() {
+    if "$DRY_RUN"; then
+        log 'Sett Windows/Super til aktivitetsoversikten; fjern gammel Alt/Windows-ombytting'
+        return
+    fi
+    if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+        warn 'Tastaturinnstillinger hoppes over. Kjør --only keyboard fra GNOME-sesjonen din.'
+        return
+    fi
+    require_command python3
+    require_command dconf
+    require_command gsettings
+    run python3 "$DOTFILES_DIR/scripts/install-keyboard.py" "$BACKUP_DIR"
 }

@@ -29,8 +29,8 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Music, Neovim, tmux, glow, btop, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**,
-og installerer **Codex CLI** hvis det mangler.
+Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**,
+og installerer **Codex CLI** hvis det mangler eller reparerer den gamle dotfiles-installasjonen.
 Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
 WhiteSur-ikoner, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
 kjøres ikke på nytt. Programmene Neovim,
@@ -45,6 +45,7 @@ Du kan også velge én eller flere deler:
 ./update.sh --only terminal
 ./update.sh --only tmux
 ./update.sh --only codex
+./update.sh --only keyboard
 ./update.sh --only flameshot
 ./update.sh --only tailscale
 ./update.sh --only flameshot,tailscale
@@ -60,6 +61,15 @@ På ny installasjon kan GNOME kreve **utlogging og innlogging** før utvidelsene
 lastes. Ubuntu Dock deaktiveres først når Dash to Dock faktisk kjører.
 Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging.
 
+**Windows/Super-tasten** åpner [GNOMEs aktivitetsoversikt](https://help.gnome.org/gnome-help/keyboard-key-super.html),
+med vinduene og arbeidsområdene som på referanse-PC-en. `keyboard`-trinnet setter
+`org.gnome.mutter overlay-key` til `Super_L` og fjerner den gamle
+`altwin:swap_alt_win`-innstillingen som flyttet Windows-tasten. Ombyttingen av venstre
+Alt/Ctrl beholdes, slik at Flameshot fortsatt bruker fysisk **Alt+Shift+S**.
+Andre tastaturvalg, språk og snarveier beholdes. Endrede innstillinger sikkerhetskopieres
+under `BACKUP/gnome/keyboard-input-sources.dconf` og `BACKUP/gnome/mutter.dconf`.
+Dette skjer ved vanlig `./update.sh`; `./update.sh --only keyboard` gjør bare denne rettelsen.
+
 ## Kjør bare det du trenger
 
 ```bash
@@ -68,7 +78,8 @@ Brukertjenesten `dotfiles-dock.service` fullfører aktiveringen etter innlogging
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
 ./setup.sh --only music             # Din Music-fork fra main og nødvendige pakker
-./setup.sh --only codex             # Codex CLI hvis det mangler; beholder eksisterende installasjon
+./setup.sh --only codex             # Installer komplett Codex eller reparer gammel dotfiles-utgave
+./setup.sh --only keyboard          # Windows/Super-oversikt og Alt/Ctrl-oppsett
 ./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
 ./setup.sh --only themes            # Alias for rice
 ./setup.sh --only gnome             # Importer øvrige GNOME-innstillinger
@@ -97,7 +108,7 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | Terminal | `gnome/terminal.dconf` | Automatisk temabytte også i gamle Orange Justise-faner; faste lys/mørk-valg beholdes |
 | Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og fysisk venstre `Alt+Shift+S` (`Ctrl+Shift+S` i GNOME) |
 | Tailscale | `scripts/tailscale.sh` | Offisiell apt-pakke og systemtjenesten `tailscaled` |
-| Codex CLI | `scripts/codex.sh`, `scripts/install-codex.py` | `~/.local/bin/codex` hvis Codex ikke allerede er installert |
+| Codex CLI | `scripts/codex.sh`, `scripts/install-codex.py` | Komplett pakke i `$XDG_DATA_HOME/dotfiles/codex/` og symlenke `~/.local/bin/codex` |
 | Music | Separat `gnome-music`-repo, grenen `main` | Din Music-app, med kø, equalizer og egne fargeinnstillinger |
 | Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK, Chrome, GDM-innlogging, bakgrunnspar og Revolve Glitch-boot-tema |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
@@ -180,19 +191,25 @@ Dette gjøres én gang; installasjonen kjører ikke `tailscale up` på nytt på 
 
 ## Codex CLI
 
-`./setup.sh`, `./update.sh` og `./update.sh --only codex` installerer Codex CLI hvis
-`codex` mangler. Eksisterende npm-/nvm-installasjoner beholdes, inkludert versjonen
-som allerede brukes på denne PC-en. Det blir ikke lagt inn en ekstra installasjon
-eller endret noe i `~/.codex`.
+`./setup.sh`, `./update.sh` og `./update.sh --only codex` installerer en komplett
+Codex-pakke hvis `codex` mangler. De reparerer også den gamle dotfiles-utgaven som
+bare installerte én programfil og kunne gi **“this CLI has no complete local package”**.
+Eksisterende npm-/nvm-installasjoner beholdes, inkludert versjonen på referanse-PC-en.
+Innlogging og innstillinger i `~/.codex` endres ikke av dotfiles-installasjonen.
 
 På en ny maskin hentes den siste stabile Linux-utgaven fra
 [OpenAIs offisielle Codex-repo](https://github.com/openai/codex#installing-and-running-codex-cli),
-for x86_64 eller arm64. SHA-256 kontrolleres før programmet installeres til
-`~/.local/bin/codex`. Dette krever ikke Node/npm eller sudo.
+for x86_64 eller arm64, som `codex-package-…tar.gz`. SHA-256, pakkemanifest,
+hjelpeprogrammer og versjon kontrolleres før pakken tas i bruk. Alle ressurser
+beholdes samlet i `${XDG_DATA_HOME:-~/.local/share}/dotfiles/codex/`, og
+`~/.local/bin/codex` peker til pakkens programfil. Dette krever ikke Node/npm eller sudo.
+Den gamle programfilen beholdes frem til den nye pakken er validert, og sikkerhetskopieres
+i `${XDG_STATE_HOME:-~/.local/state}/dotfiles/backups/codex-*/codex` før byttet.
 Start med `codex`, eller `~/.local/bin/codex` dersom mappen ennå ikke er i `PATH`.
 Ubuntus standard `~/.profile` legger til denne mappen ved neste innlogging.
 Logg inn ved første oppstart på den nye maskinen; innlogging og tokens synkroniseres ikke.
-Gjentatt kjøring beholder en eksisterende Codex-versjon.
+Gjentatt kjøring beholder en komplett Codex-versjon uten ny nedlasting. Manglende
+hjelpeprogrammer i dotfiles-pakken repareres ved neste kjøring. Ingen `--no-daemon`-omvei trengs.
 
 ## Music fra eget repo
 

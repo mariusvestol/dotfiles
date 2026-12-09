@@ -1,5 +1,6 @@
 """Real GSettings regression checks, launched only in a temporary HOME and D-Bus session."""
 import ast
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -99,4 +100,28 @@ assert not (backup / 'keys-again').exists()
 put(media, 'custom-keybindings', [other])
 flameshot.install_shortcut(launcher, backup / 'fresh')
 assert ast.literal_eval(get(media, 'custom-keybindings')) == [other, flameshot.MANAGED_PATH]
-print('Isolated terminal mode switching and Flameshot shortcut checks passed.')
+
+# Reproduce the old dotfiles Alt/Windows swap and a disabled overview key.
+# Exercise the actual shell entry point, preserving unrelated keyboard settings.
+put(flameshot.INPUT_SCHEMA, 'xkb-options', ['caps:escape', flameshot.ALT_CTRL_SWAP, 'altwin:swap_alt_win'])
+put(flameshot.INPUT_SCHEMA, 'sources', [('xkb', 'no'), ('xkb', 'us')])
+put('org.gnome.mutter', 'overlay-key', '')
+before_input = dump('/org/gnome/desktop/input-sources/')
+before_mutter = dump('/org/gnome/mutter/')
+before_shortcuts = dump(base)
+before_shell_keys = dump('/org/gnome/shell/keybindings/')
+sources = get(flameshot.INPUT_SCHEMA, 'sources')
+subprocess.run(['bash', str(ROOT / 'update.sh'), '--only', 'keyboard'], check=True)
+assert ast.literal_eval(get(flameshot.INPUT_SCHEMA, 'xkb-options')) == ['caps:escape', flameshot.ALT_CTRL_SWAP]
+assert ast.literal_eval(get('org.gnome.mutter', 'overlay-key')) == 'Super_L'
+assert get(flameshot.INPUT_SCHEMA, 'sources') == sources
+assert dump(base) == before_shortcuts
+assert dump('/org/gnome/shell/keybindings/') == before_shell_keys
+state = Path(os.environ['XDG_STATE_HOME']) / 'dotfiles/backups'
+assert [p.read_bytes() for p in state.rglob('keyboard-input-sources.dconf')] == [before_input]
+assert [p.read_bytes() for p in state.rglob('mutter.dconf')] == [before_mutter]
+subprocess.run(['bash', str(ROOT / 'update.sh'), '--only', 'keyboard'], check=True)
+assert len(list(state.iterdir())) == 1
+flameshot.install_shortcut(launcher, backup / 'after-keyboard')
+assert ast.literal_eval(get(flameshot.INPUT_SCHEMA, 'xkb-options')) == ['caps:escape', flameshot.ALT_CTRL_SWAP]
+print('Isolated terminal, Flameshot and Super-key settings checks passed.')

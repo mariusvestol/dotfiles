@@ -43,6 +43,7 @@ class TargetedUpdateTests(Sandbox):
         self.assertEqual(list(self.user_home.iterdir()), [])
         self.assertNotIn('snap install', result.stdout)
         self.assertNotIn('build-essential', result.stdout)
+        self.assertIn('Windows/Super', result.stdout)
 
     def test_glow_migration_and_mode_switch_do_not_write_to_repo(self):
         fixture = self.root / 'old-repo-glow'

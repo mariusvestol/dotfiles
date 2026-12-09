@@ -19,19 +19,39 @@ spec.loader.exec_module(codex)
 
 
 class CodexTests(Sandbox):
-    def bundle(self, architecture):
-        binary = f'codex-{architecture}-unknown-linux-musl'
+    def setUp(self):
+        super().setUp()
+        self.environment = mock.patch.dict(os.environ, self.env, clear=True)
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+
+    def bundle(self, architecture, missing=None, unsafe=False, version='1.2.3'):
+        target = f'{architecture}-unknown-linux-musl'
+        asset = f'codex-package-{target}.tar.gz'
         data = io.BytesIO()
         executable = b'#!/bin/sh\nprintf "codex-cli 1.2.3\\n"\n'
+        files = {name: executable for name in ('bin/codex', 'bin/codex-code-mode-host',
+                 'bin/codex-exec-server', 'codex-path/rg', 'codex-resources/bwrap')}
+        files['codex-resources/voice/NOTICE.md'] = b'Keep additional package resources too.'
+        files['codex-package.json'] = json.dumps({
+            'layoutVersion': 1, 'version': version, 'target': target, 'variant': 'codex',
+            'entrypoint': 'bin/codex', 'execServer': 'bin/codex-exec-server',
+            'resourcesDir': 'codex-resources', 'pathDir': 'codex-path',
+        }).encode()
+        if missing:
+            del files[missing]
+        if unsafe:
+            files['../escape'] = b'must not be extracted'
         with tarfile.open(fileobj=data, mode='w:gz') as archive:
-            entry = tarfile.TarInfo(binary)
-            entry.size = len(executable)
-            entry.mode = 0o755
-            archive.addfile(entry, io.BytesIO(executable))
+            for name, contents in files.items():
+                entry = tarfile.TarInfo(name)
+                entry.size = len(contents)
+                entry.mode = 0o755 if contents == executable else 0o644
+                archive.addfile(entry, io.BytesIO(contents))
         payload = data.getvalue()
-        metadata = {'assets': [{
-            'name': binary + '.tar.gz',
-            'browser_download_url': codex.RELEASE_PREFIX + 'rust-v1.2.3/' + binary + '.tar.gz',
+        metadata = {'tag_name': 'rust-v1.2.3', 'assets': [{
+            'name': asset,
+            'browser_download_url': codex.RELEASE_PREFIX + 'rust-v1.2.3/' + asset,
             'digest': 'sha256:' + hashlib.sha256(payload).hexdigest(),
         }]}
         return metadata, payload
@@ -45,8 +65,85 @@ class CodexTests(Sandbox):
                         io.BytesIO(json.dumps(metadata).encode()), io.BytesIO(payload)]):
                     codex.install(destination, architecture)
                 self.assertTrue(os.access(destination, os.X_OK))
+                self.assertTrue(destination.is_symlink())
+                package = destination.resolve().parent.parent
+                self.assertEqual((package / 'codex-resources/voice/NOTICE.md').read_text(),
+                                 'Keep additional package resources too.')
                 self.assertEqual(subprocess.check_output([str(destination), '--version'], text=True).strip(),
                                  'codex-cli 1.2.3')
+                with mock.patch.object(codex, 'fetch') as network:
+                    codex.install(destination, architecture)
+                    network.assert_not_called()
+        self.assertFalse((self.user_home / '.codex').exists())
+
+    def legacy(self):
+        destination = self.user_home / '.local/bin/codex'
+        destination.parent.mkdir(parents=True)
+        destination.write_text('#!/bin/sh\nprintf "codex-cli 0.175.0\\n"\n')
+        destination.chmod(0o755)
+        return destination
+
+    def test_legacy_executable_repaired_with_backup_and_login_untouched(self):
+        destination = self.legacy()
+        original = destination.read_bytes()
+        login = self.user_home / '.codex/auth.json'
+        login.parent.mkdir()
+        login.write_text('leave private login data alone')
+        metadata, payload = self.bundle('x86_64')
+        with mock.patch.object(codex, 'fetch', side_effect=[
+                io.BytesIO(json.dumps(metadata).encode()), io.BytesIO(payload)]):
+            codex.install(destination, 'x86_64')
+        self.assertTrue(destination.is_symlink())
+        backups = list((self.user_home / '.local/state/dotfiles/backups').glob('codex-*/codex'))
+        self.assertEqual([item.read_bytes() for item in backups], [original])
+        self.assertEqual(login.read_text(), 'leave private login data alone')
+
+    def test_invalid_packages_leave_legacy_command_untouched(self):
+        destination = self.legacy()
+        original = destination.read_bytes()
+        for kwargs in ({'missing': 'codex-package.json'}, {'missing': 'codex-resources/bwrap'},
+                       {'missing': 'bin/codex-exec-server'}, {'unsafe': True}, {'version': '9.9.9'}):
+            with self.subTest(kwargs=kwargs):
+                metadata, payload = self.bundle('x86_64', **kwargs)
+                with mock.patch.object(codex, 'fetch', side_effect=[
+                        io.BytesIO(json.dumps(metadata).encode()), io.BytesIO(payload)]), \
+                     self.assertRaises((ValueError, FileNotFoundError)):
+                    codex.install(destination, 'x86_64')
+                self.assertFalse(destination.is_symlink())
+                self.assertEqual(destination.read_bytes(), original)
+                self.assertFalse((self.user_home / '.local/state/dotfiles/backups').exists())
+
+    def test_missing_managed_helper_is_repaired(self):
+        destination = self.user_home / '.local/bin/codex'
+        for attempt in range(2):
+            metadata, payload = self.bundle('x86_64')
+            with mock.patch.object(codex, 'fetch', side_effect=[
+                    io.BytesIO(json.dumps(metadata).encode()), io.BytesIO(payload)]):
+                codex.install(destination, 'x86_64')
+            helper = destination.resolve().parent / 'codex-code-mode-host'
+            self.assertTrue(helper.is_file())
+            if attempt == 0:
+                helper.unlink()
+
+    def test_unmanaged_symlink_is_preserved_without_network(self):
+        destination = self.user_home / 'codex'
+        destination.symlink_to(self.user_home / 'npm/bin/codex')
+        with mock.patch.object(codex, 'fetch') as network:
+            codex.install(destination, 'x86_64')
+            network.assert_not_called()
+        self.assertEqual(os.readlink(destination), str(self.user_home / 'npm/bin/codex'))
+
+    def test_shell_does_not_skip_legacy_executable_on_path(self):
+        destination = self.legacy()
+        # A fake Python captures dispatch without running an installer or a download.
+        bindir = self.root / 'bin'
+        bindir.mkdir()
+        python = bindir / 'python3'
+        python.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$HOME/installer-call"\n')
+        python.chmod(0o755)
+        self.env['PATH'] = os.pathsep.join([str(destination.parent), str(bindir), '/usr/bin', '/bin'])
+        self.setup('--only', 'codex')
+        self.assertIn('scripts/install-codex.py', (self.user_home / 'installer-call').read_text())
 
     def test_bad_checksum_does_not_install_a_binary(self):
         metadata, payload = self.bundle('x86_64')

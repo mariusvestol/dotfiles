@@ -12,6 +12,6 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends shellcheck neovim tmux \
-            gnome-terminal gnome-settings-daemon-common dconf-cli dbus-x11 xvfb \
+            gnome-terminal gnome-settings-daemon-common mutter-common dconf-cli dbus-x11 xvfb \
             flameshot xdg-desktop-portal
       - run: bash scripts/check.sh
