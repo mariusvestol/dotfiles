@@ -156,6 +156,12 @@ Ikonene styres fortsatt av dock-trinnet. Ubuntu Rice følger GNOMEs lys/mørk-va
 noen GTK 4-apper må åpnes på nytt for å lese ny CSS. Velg WhiteSur Nord eller
 Mojave Nord én gang i bakgrunnsvelgeren for et matchende lys/mørk-par.
 
+Google Chrome får også GTK-tema og GNOMEs tittellinje med vindusknapper via Rice.
+Hvis Chrome er åpen når du oppdaterer, avslutt den helt via **Avslutt** i Chrome-menyen
+og åpne den igjen fra docken/appmenyen. Da brukes Rice-temaet og systemets lys/mørk-modus.
+Integrasjonen og lokale sikkerhetskopier av profilinnstillinger vedlikeholdes av
+Rice-repoet, og følger med `./update.sh --only rice`.
+
 Ubuntu Rice tar egne sikkerhetskopier under `~/.local/state/whitesur-rice/backups/`.
 Se [installasjonsveiledningen](https://github.com/mariusvestol/whitesur-rice/blob/main/rice/README.md)
 for gjenoppretting og manuell nybygging.
