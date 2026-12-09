@@ -15,7 +15,7 @@ Enkeltkomponenter: nvim, tmux, glow, btop
   --only config       Installer innstillinger uten sudo eller nedlasting.
   --only packages    Installer apt-pakker, inkludert Neovim og tmux.
   --only apps        Installer apper, glow, Snap-pakker og VS Code-temaer.
-  --only rice        Hent og installer siste Ubuntu Rice fra det separate repoet.
+  --only rice        Hent siste Ubuntu Rice, inkludert Revolve Glitch som boot-tema.
   --only themes      Samme som rice (beholdt for eldre kommandoer).
   --only gnome       Last inn GNOME-innstillinger i gjeldende brukers sesjon.
   --only dock        Installer/aktiver dock og blur, ikoner og dock-innstillinger.
@@ -27,7 +27,7 @@ Enkeltkomponenter: nvim, tmux, glow, btop
   --yes              Last inn GNOME-innstillinger uten spørsmål.
   --help             Vis denne hjelpen.
 
-Kjør som vanlig bruker. Sudo brukes til pakker og aktivering av tailscaled.
+Kjør som vanlig bruker. Sudo brukes til pakker, tailscaled og endret Plymouth-boot-tema.
 EOF
 }
 

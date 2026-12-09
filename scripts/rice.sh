@@ -6,7 +6,8 @@ setup_rice() {
     local checkout="$DOTFILES_DIR/.theme-repos/whitesur-rice"
     if "$DRY_RUN"; then
         log "Hent siste $branch fra $repository og kjør rice/install.sh"
-        log 'Ubuntu Rice bygger/installerer GTK-temaer, lys/mørk-bytte og bakgrunnspar; installerer bare manglende byggeverktøy'
+        log 'Ubuntu Rice oppdaterer GTK-temaer, bakgrunnspar, Chrome og Revolve Glitch som standard boot-tema'
+        log 'Sudo brukes bare til manglende pakker og endringer i Plymouth/initramfs; uendret boot-oppsett hoppes over'
         return
     fi
     [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || die 'Kjør ./update.sh --only rice fra GNOME-sesjonen.'
