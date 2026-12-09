@@ -246,14 +246,14 @@ class DesktopSessionTests(Sandbox):
 
 
 class RiceUpdateTests(Sandbox):
-    def test_remote_updates_are_used_and_local_edits_are_protected(self):
+    def fixture(self, branch='main'):
         upstream = self.root / 'theme-source'
         upstream.mkdir()
         def git(*args):
             return subprocess.run(['git', '-C', str(upstream), '-c', 'user.name=Test',
                                    '-c', 'user.email=test@example.invalid', *args],
                                   env=self.env, check=True, capture_output=True, text=True)
-        git('init', '-b', 'ubuntu-rice')
+        git('init', '-b', branch)
         (upstream / 'rice').mkdir()
         installer = upstream / 'rice/install.sh'
         installer.write_text('#!/bin/bash\nprintf first > "$HOME/result"\n')
@@ -261,10 +261,14 @@ class RiceUpdateTests(Sandbox):
         git('commit', '-m', 'First installer')
         target = self.root / 'dotfiles'
         target.mkdir()
-        env = {**self.env, 'DOTFILES_DIR': str(target), 'DOTFILES_RICE_REPOSITORY': str(upstream),
+        env = {**self.env, 'DOTFILES_DIR': str(target), 'DOTFILES_RICE_REPOSITORY': upstream.as_uri(),
                'DBUS_SESSION_BUS_ADDRESS': 'unused-in-fixture', 'DRY_RUN': 'false'}
         command = ['bash', '-euc', 'source "$1"; source "$2"; setup_rice', 'rice-test',
                    str(ROOT / 'scripts/common.sh'), str(ROOT / 'scripts/rice.sh')]
+        return git, installer, target / '.theme-repos/whitesur-rice', env, command
+
+    def test_remote_updates_are_used_and_local_edits_are_protected(self):
+        git, installer, checkout, env, command = self.fixture()
         first = subprocess.run(command, env=env, capture_output=True, text=True)
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual((self.user_home / 'result').read_text(), 'first')
@@ -273,9 +277,46 @@ class RiceUpdateTests(Sandbox):
         second = subprocess.run(command, env=env, capture_output=True, text=True)
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertEqual((self.user_home / 'result').read_text(), 'updated')
-        local = target / '.theme-repos/whitesur-rice/rice/install.sh'
+        local = checkout / 'rice/install.sh'
         local.write_text('# personal edits\n')
         third = subprocess.run(command, env=env, capture_output=True, text=True)
         self.assertNotEqual(third.returncode, 0)
         self.assertIn('Lokale endringer', third.stderr)
         self.assertEqual(local.read_text(), '# personal edits\n')
+
+    def test_legacy_shallow_clone_migrates_to_main_and_tracks_updates(self):
+        git, installer, checkout, env, command = self.fixture('ubuntu-rice')
+        subprocess.run(command, env={**env, 'DOTFILES_RICE_BRANCH': 'ubuntu-rice'},
+                       check=True, capture_output=True, text=True)
+        self.assertTrue((checkout / '.git/shallow').is_file())
+        git('switch', '-c', 'main')
+        installer.write_text('#!/bin/bash\nprintf main-fix > "$HOME/result"\n')
+        git('commit', '-am', 'Publish fixes on main')
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.user_home / 'result').read_text(), 'main-fix')
+        branch = subprocess.check_output(['git', '-C', str(checkout), 'branch', '--show-current'], text=True).strip()
+        self.assertEqual(branch, 'main')
+        upstream = subprocess.check_output(['git', '-C', str(checkout), 'rev-parse', '--abbrev-ref', '@{upstream}'], text=True).strip()
+        self.assertEqual(upstream, 'origin/main')
+        installer.write_text('#!/bin/bash\nprintf newer-main > "$HOME/result"\n')
+        git('commit', '-am', 'Next main update')
+        subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+        self.assertEqual((self.user_home / 'result').read_text(), 'newer-main')
+
+    def test_migration_keeps_unpublished_legacy_commits(self):
+        git, _, checkout, env, command = self.fixture('ubuntu-rice')
+        subprocess.run(command, env={**env, 'DOTFILES_RICE_BRANCH': 'ubuntu-rice'},
+                       check=True, capture_output=True, text=True)
+        git('switch', '-c', 'main')
+        local = checkout / 'rice/install.sh'
+        local.write_text('# my committed changes\n')
+        subprocess.run(['git', '-C', str(checkout), '-c', 'user.name=Test', '-c',
+                        'user.email=test@example.invalid', 'commit', '-am', 'Keep my work'],
+                       check=True, capture_output=True, text=True)
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Lokale commits', result.stderr)
+        self.assertEqual(local.read_text(), '# my committed changes\n')
+        branch = subprocess.check_output(['git', '-C', str(checkout), 'branch', '--show-current'], text=True).strip()
+        self.assertEqual(branch, 'ubuntu-rice')

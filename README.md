@@ -87,7 +87,7 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | Temabytte | `config/bin/`, `config/systemd/user/` | `~/.local/bin/` og systemd-brukertjenester |
 | Terminal | `gnome/terminal.dconf` | Lys, mørk og automatisk profil; eksisterende profiler beholdes |
 | Flameshot | `config/flameshot/`, `config/bin/flameshot-capture.sh` | Farger og `Ctrl+Shift+S` i GNOME |
-| Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `ubuntu-rice` | GTK-temaer, bakgrunnspar og egen temabytte-tjeneste |
+| Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK-temaer, bakgrunnspar og egen temabytte-tjeneste |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
 | GNOME | `gnome/*.dconf` | Valgte desktop- og extension-innstillinger |
@@ -126,21 +126,23 @@ inn uten å endre egen lagringsmappe eller historikk.
 
 ## Ubuntu Rice fra eget repo
 
-`./update.sh --only rice` henter siste `ubuntu-rice` fra
-[whitesur-rice](https://github.com/mariusvestol/whitesur-rice/tree/ubuntu-rice) og
+`./update.sh --only rice` henter siste `main` fra
+[whitesur-rice](https://github.com/mariusvestol/whitesur-rice/tree/main) og
 kjører `rice/install.sh`. Temaer, bakgrunner og installasjonsregler vedlikeholdes
 der. Nye endringer blir med neste gang `update.sh` kjøres, uten endring i dette repoet.
 Det er ingen tidsstyrt oppdatering. Uendret installert revisjon bygges ikke på nytt.
 
 Arbeidskopien ligger i `.theme-repos/whitesur-rice`. Oppdateringen bruker
 fast-forward og stopper ved lokale endringer eller avvikende historikk.
+Eldre arbeidskopier på `ubuntu-rice` flyttes automatisk til `main` når de er rene
+og historikken tillater det. Oppdateringen viser gren og commit som installeres.
 `DOTFILES_RICE_REPOSITORY` og `DOTFILES_RICE_BRANCH` kan overstyre kilden.
 Ikonene styres fortsatt av dock-trinnet. Ubuntu Rice følger GNOMEs lys/mørk-valg;
 noen GTK 4-apper må åpnes på nytt for å lese ny CSS. Velg WhiteSur Nord eller
 Mojave Nord én gang i bakgrunnsvelgeren for et matchende lys/mørk-par.
 
 Ubuntu Rice tar egne sikkerhetskopier under `~/.local/state/whitesur-rice/backups/`.
-Se [installasjonsveiledningen](https://github.com/mariusvestol/whitesur-rice/blob/ubuntu-rice/rice/README.md)
+Se [installasjonsveiledningen](https://github.com/mariusvestol/whitesur-rice/blob/main/rice/README.md)
 for gjenoppretting og manuell nybygging.
 
 ## Eksisterende innstillinger og sikkerhetskopier
