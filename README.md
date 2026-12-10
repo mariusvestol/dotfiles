@@ -242,6 +242,19 @@ kjører `rice/install.sh`. Temaer, bakgrunner og installasjonsregler vedlikehold
 der. Nye endringer blir med neste gang `update.sh` kjøres, uten endring i dette repoet.
 Det er ingen tidsstyrt oppdatering. Uendret installert revisjon bygges ikke på nytt.
 
+Rice installerer og aktiverer også mikrofonutvidelsen som lar GNOMEs knapp og
+volumskyver følge valgt WirePlumber-mikrofon på GNOME 46. `pipewire-bin` installeres
+hvis det mangler. **Logg ut og inn én gang** etter første installasjon eller endret
+utvidelse. Andre utvidelser beholdes; ingen manuell aktiveringskommando trengs.
+
+Ved hver oppdatering sjekkes også Bluetooth-stereo: Et tilkoblet, paret headset
+med A2DP-støtte får et forsøk på å koble til stereoprofilen hvis den mangler.
+Fungerende profiler og avslåtte lydkort beholdes, og reparasjonen utsettes ved
+mikrofonbruk. Ingen lydtjenester startes på nytt. Ha headsettet tilkoblet under
+oppdateringen; eventuelle enhetsfeil vises uten å stoppe resten av installasjonen.
+Begge lydrettelsene kjøres også når GTK-temaet er uendret, gjennom `./update.sh`
+eller bare `./update.sh --only rice`. Implementasjonen følger Rice-repoets `main`.
+
 Arbeidskopien ligger i `.theme-repos/whitesur-rice`. Oppdateringen bruker
 fast-forward og stopper ved lokale endringer eller avvikende historikk.
 Eldre arbeidskopier på `ubuntu-rice` flyttes automatisk til `main` når de er rene
