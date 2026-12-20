@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LocalSend
+GenericName=Local file sharing
+Comment=Send and receive files on your local network
+Keywords=AirDrop;Share;Photos;
+Icon=org.localsend.localsend_app
+Exec=localsend
+StartupWMClass=org.localsend.localsend_app
+Terminal=false
+Categories=Network;FileTransfer;

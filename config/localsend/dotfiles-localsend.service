@@ -1,0 +1,14 @@
+[Unit]
+Description=LocalSend for Control Center
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/localsend --service
+UMask=0077
+StandardOutput=null
+Slice=app.slice
+
+[Install]
+WantedBy=graphical-session.target

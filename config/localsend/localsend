@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Keep the desktop launcher, tray and Quick Settings on the same instance."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+UNIT = 'dotfiles-localsend.service'
+APP = Path.home() / '.local/opt/localsend/current/localsend_app'
+
+
+def received_files():
+    data = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share')
+    prefs = data / 'org.localsend.localsend_app/shared_preferences.json'
+    try:
+        dest = json.loads(prefs.read_text()).get('flutter.ls_destination')
+    except (OSError, ValueError):
+        dest = None
+    if not dest:
+        dest = subprocess.check_output(['xdg-user-dir', 'DOWNLOAD'], text=True).strip()
+    folder = Path(dest)
+    if not folder.is_absolute():
+        sys.exit('Invalid LocalSend destination')
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.execlp('xdg-open', 'xdg-open', folder)
+
+
+def main(args):
+    if args == ['--received']:
+        received_files()
+    show = Path(os.environ['XDG_RUNTIME_DIR']) / 'dotfiles-localsend-show'
+    if args == ['--service']:
+        if show.exists():
+            show.unlink()
+            os.execl(APP, APP)
+        os.execl(APP, APP, '--hidden')
+
+    # LocalSend forwards an invocation to the running instance.
+    if subprocess.run(['systemctl', '--user', '--quiet', 'is-active', UNIT]).returncode == 0:
+        os.execl(APP, APP, *args)
+    show.touch(mode=0o600)
+    try:
+        subprocess.run(['systemctl', '--user', 'start', UNIT], check=True)
+    except subprocess.CalledProcessError:
+        show.unlink(missing_ok=True)
+        raise
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

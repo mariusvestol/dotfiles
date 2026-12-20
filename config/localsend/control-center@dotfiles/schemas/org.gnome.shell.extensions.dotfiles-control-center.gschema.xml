@@ -1,0 +1,8 @@
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dotfiles-control-center" path="/org/gnome/shell/extensions/dotfiles-control-center/">
+    <key name="layout" type="as">
+      <default>['wifi', 'bluetooth', 'drop', 'airplane', 'power:wide', 'night:wide', 'dark:wide']</default>
+      <summary>Ordered controls with optional wide button size</summary>
+    </key>
+  </schema>
+</schemalist>

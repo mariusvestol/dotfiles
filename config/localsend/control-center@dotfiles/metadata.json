@@ -1,0 +1,8 @@
+{
+  "uuid": "control-center@dotfiles",
+  "name": "Control Center",
+  "description": "Arrange quick settings and receive files with LocalSend.",
+  "shell-version": ["46"],
+  "settings-schema": "org.gnome.shell.extensions.dotfiles-control-center",
+  "version": 1
+}

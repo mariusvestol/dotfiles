@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Codex CLI, Music, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Codex CLI, Music, LocalSend, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -29,7 +29,7 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale og Ubuntu Rice**,
+Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend og Ubuntu Rice**,
 og installerer **Codex CLI** hvis det mangler eller reparerer den gamle dotfiles-installasjonen.
 Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
 WhiteSur-ikoner, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
@@ -48,10 +48,15 @@ Du kan også velge én eller flere deler:
 ./update.sh --only keyboard
 ./update.sh --only flameshot
 ./update.sh --only tailscale
+./update.sh --only localsend
 ./update.sh --only flameshot,tailscale
 ./update.sh --only rice
 ./update.sh --only music
 ```
+
+[Control Center og LocalSend](config/localsend/README.md) gir redigerbare hurtigknapper
+og mottak fra iPhone i GNOME 46. LocalSend starter skjult ved innlogging.
+Velg **Edit Controls** i hurtigmenyen for å endre oppsettet.
 
 Docken bruker Dash to Dock, Blur my Shell, WhiteSur-light-ikoner, 56-pikslers
 ikoner og favorittene fra det lagrede oppsettet. Blur-fargen påvirkes av
