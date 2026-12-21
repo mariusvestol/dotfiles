@@ -208,8 +208,10 @@ export default class ControlCenter extends Extension {
         this._injections = new InjectionManager();
         // Keep GNOME's submenu animation, focus and dismissal. Only suppress
         // the brightness effect on the rest of this Quick Settings menu.
-        if (menu._activeMenu?.isOpen)
-            menu._setDimmed(false);
+        // A previous fade may still be running when the extension is enabled.
+        menu._boxPointer.remove_transition('@effects.dim.brightness');
+        menu._dimEffect.set_brightness(0);
+        menu._dimEffect.enabled = false;
         this._injections.overrideMethod(menu, '_setDimmed', () => () => {});
 
         // Interpret the original spans in half-columns. This also covers sliders
