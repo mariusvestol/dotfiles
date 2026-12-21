@@ -22,7 +22,8 @@ for å installere Flameshot og hurtigtasten separat.
 - **Done** lagrer valgene. **Reset** og deretter **Done** gjenoppretter standardoppsettet. Lukk menyen uten å trykke **Done** for å forkaste endringer.
 
 Høyreklikk på Wi-Fi, Bluetooth eller AirDrop for å åpne undermenyen.
-Brede knapper har også en pil. **Focus** styrer Ikke forstyrr.
+Brede knapper har også en pil. Resten av hurtigmenyen beholder samme
+lysstyrke mens undermenyen er åpen. **Focus** styrer Ikke forstyrr.
 GNOME viser bare maskinvareknapper når funksjonen er tilgjengelig.
 Lyd, lysstyrke og Music-spilleren beholder sin vanlige funksjon.
 

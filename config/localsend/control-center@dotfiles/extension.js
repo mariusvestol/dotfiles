@@ -205,9 +205,15 @@ export default class ControlCenter extends Extension {
             add(key, item, label, icon);
         }
 
+        this._injections = new InjectionManager();
+        // Keep GNOME's submenu animation, focus and dismissal. Only suppress
+        // the brightness effect on the rest of this Quick Settings menu.
+        if (menu._activeMenu?.isOpen)
+            menu._setDimmed(false);
+        this._injections.overrideMethod(menu, '_setDimmed', () => () => {});
+
         // Interpret the original spans in half-columns. This also covers sliders
         // and the Music player added after login, without touching their metadata.
-        this._injections = new InjectionManager();
         layout.nColumns = 4;
         this._injections.overrideMethod(layout, '_getColSpan', original =>
             function (container, child) {
@@ -287,6 +293,8 @@ export default class ControlCenter extends Extension {
             this._receiver.item.menu.close(0);
         grid.remove_style_class_name('cc-compact');
         this._injections.clear();
+        if (menu._activeMenu?.isOpen)
+            menu._setDimmed(true);
         grid.layout_manager.nColumns = 2;
         const moved = new Set();
         for (const control of this._controls.values()) {
