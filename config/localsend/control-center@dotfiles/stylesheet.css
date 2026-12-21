@@ -1,7 +1,7 @@
-.quick-settings { padding: 12px; }
+.quick-settings { padding: 16px; }
 .quick-settings-grid {
-    spacing-columns: 12px;
-    spacing-rows: 12px;
+    spacing-columns: 16px;
+    spacing-rows: 16px;
 }
 /* GNOME measures every child (including hidden tiles) before adding
    column spacing. A wide toggle reserves two 54px columns. */
@@ -20,7 +20,7 @@
 .quick-settings-grid .quick-menu-toggle .quick-toggle-arrow { padding: 6px 5px; }
 .quick-settings-grid .quick-toggle-title { font-size: 0.875em; }
 .quick-settings-grid .quick-toggle-subtitle { font-size: 0.8em; }
-.quick-toggle-menu { margin: 12px 12px 0; }
+.quick-toggle-menu { margin: 16px 16px 0; }
 .quick-settings .quick-toggle.cc-round,
 .quick-settings .quick-menu-toggle.cc-round,
 .quick-settings .quick-menu-toggle.cc-round .quick-toggle {
@@ -40,7 +40,7 @@
     margin: 0;
     padding: 0;
 }
-.cc-footer { padding-top: 12px; spacing: 6px; }
+.cc-footer { padding-top: 16px; spacing: 6px; }
 .cc-hint, .cc-tip { font-size: 0.8em; opacity: 0.72; }
 .cc-hint { max-width: 140px; padding-left: 2px; }
 .cc-action {
@@ -55,7 +55,7 @@
 .cc-editor { spacing: 14px; min-width: 276px; }
 .cc-toolbar, .cc-face-content { spacing: 8px; }
 .cc-heading { font-weight: bold; }
-.cc-tiles { spacing: 12px; }
+.cc-tiles { spacing: 16px; }
 .cc-row { spacing: 4px; }
 .cc-slot { width: 66px; height: 74px; }
 .cc-slot.cc-wide { width: 136px; height: 56px; }

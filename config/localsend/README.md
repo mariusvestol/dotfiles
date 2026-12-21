@@ -11,7 +11,7 @@ AirDrop-knappen styrer LocalSend. Apples AirDrop-protokoll støttes ikke.
 Åpne menyen øverst til høyre og velg **Edit Controls**.
 
 Fire runde knapper får plass på én rad. Avstanden mellom knappene og radene
-er 12 piksler. Batteri og strøm står øverst. Under **Add Controls** finner
+er 16 piksler. Batteri og strøm står øverst. Under **Add Controls** finner
 du **Flameshot**, **Settings** og **Lock**. Flameshot lukker menyen og
 bruker samme startskript som Ctrl + Shift + S. Kjør `./setup.sh --only flameshot`
 for å installere Flameshot og hurtigtasten separat.
