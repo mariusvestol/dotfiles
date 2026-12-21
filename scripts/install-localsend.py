@@ -64,6 +64,14 @@ def activate():
     from gi.repository import Gio
     settings = Gio.Settings.new('org.gnome.shell')
     uuid = 'control-center@dotfiles'
+    data = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share')
+    schemas = data / 'gnome-shell/extensions' / uuid / 'schemas'
+    source = Gio.SettingsSchemaSource.new_from_directory(str(schemas), None, False)
+    schema = source.lookup('org.gnome.shell.extensions.dotfiles-control-center', False)
+    center = Gio.Settings.new_full(schema, None, None)
+    if center.get_user_value('layout') is None:
+        layout = Path(__file__).resolve().parents[1] / 'config/localsend/layout.json'
+        center.set_strv('layout', json.loads(layout.read_text()))
     for key, wanted in [('disabled-extensions', False), ('enabled-extensions', True)]:
         values = settings.get_strv(key)
         if (uuid in values) != wanted:

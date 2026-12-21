@@ -10,6 +10,12 @@ AirDrop-knappen styrer LocalSend. Apples AirDrop-protokoll støttes ikke.
 
 Åpne menyen øverst til høyre og velg **Edit Controls**.
 
+Fire runde knapper får plass på én rad. Avstanden mellom knappene og radene
+er 12 piksler. Batteri og strøm står øverst. Under **Add Controls** finner
+du **Flameshot**, **Settings** og **Lock**. Flameshot lukker menyen og
+bruker samme startskript som Ctrl + Shift + S. Kjør `./setup.sh --only flameshot`
+for å installere Flameshot og hurtigtasten separat.
+
 - Dra en knapp dit du vil ha den. Med tastaturet kan du bruke Tab og Ctrl + venstre/høyre pil.
 - Klikk på en valgt knapp for å bytte mellom rund og bred.
 - Bruk **−** for å skjule en knapp. Under **Add Controls** kan du bruke **+** eller dra en knapp inn i oppsettet.
@@ -54,3 +60,6 @@ TCP og UDP 53317 som standard. Installasjonen endrer ingen brannmurregler.
 Programarkivet verifiseres med SHA-256 og pakkes ut under
 `~/.local/opt/localsend`. Innstillinger, historikk og enhetsnøkler forblir lokale.
 Knappene lagres i GSettings under `org.gnome.shell.extensions.dotfiles-control-center`.
+På en ny maskin brukes [layout.json](layout.json) én gang. Senere oppdateringer
+beholder oppsettet du har valgt i menyen. **Reset** gir standardoppsettet
+med Wi-Fi, Bluetooth, AirDrop og flymodus øverst.

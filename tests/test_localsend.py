@@ -75,6 +75,26 @@ class LocalSendTests(unittest.TestCase):
         self.assertEqual((opt / 'current').readlink(), Path('previous'))
         self.assertFalse((opt / installer.VERSION).exists())
 
+    @unittest.skipUnless(shutil.which('glib-compile-schemas') and shutil.which('gsettings'),
+                         'GLib tools unavailable')
+    def test_control_layout_is_seeded_only_once(self):
+        schemas = self.data / 'gnome-shell/extensions' / EXT.name / 'schemas'
+        shutil.copytree(EXT / 'schemas', schemas)
+        subprocess.run(['glib-compile-schemas', '--strict', schemas], check=True)
+        env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.data),
+                   XDG_CONFIG_HOME=str(self.home / 'config'), GSETTINGS_BACKEND='keyfile',
+                   GSETTINGS_SCHEMA_DIR=str(schemas))
+        schema = json.loads((EXT / 'metadata.json').read_text())['settings-schema']
+        activate = ['/usr/bin/python3', installer.__file__, 'activate']
+        subprocess.run(activate, env=env, check=True)
+        read = ['gsettings', 'get', schema, 'layout']
+        saved = json.loads((CONFIG / 'layout.json').read_text())
+        self.assertEqual(subprocess.check_output(read, env=env, text=True).strip(), repr(saved))
+        custom = "['screenshot', 'settings:wide', 'lock']"
+        subprocess.run(['gsettings', 'set', schema, 'layout', custom], env=env, check=True)
+        subprocess.run(activate, env=env, check=True)
+        self.assertEqual(subprocess.check_output(read, env=env, text=True).strip(), custom)
+
     def test_schema_and_first_row(self):
         meta = json.loads((EXT / 'metadata.json').read_text())
         self.assertEqual(meta['uuid'], EXT.name)

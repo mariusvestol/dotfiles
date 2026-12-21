@@ -100,6 +100,33 @@ class TargetedUpdateTests(Sandbox):
 
 
 class DockTests(Sandbox):
+    def test_blur_fix_preserves_custom_sources_and_newer_versions(self):
+        root = self.user_home / 'extensions'
+        extension = root / dock.BLUR
+        relative = 'render/static_blur/static_blur.js'
+        source = extension / relative
+        source.parent.mkdir(parents=True)
+        original = '    updateBackground(rebuild = false) {\n        this.acquire();\n    }\n'
+        source.write_text(original)
+        backup = self.user_home / 'backup'
+        metadata = extension / 'metadata.json'
+        with mock.patch.object(dock, 'extension_roots', return_value=[root]):
+            metadata.write_text(json.dumps({'uuid': dock.BLUR, 'version': 80}))
+            dock.patch_blur(backup)
+            self.assertEqual(source.read_text(), original)
+            self.assertFalse(backup.exists())
+            with mock.patch.object(dock.hashlib, 'sha256') as digest:
+                digest.return_value.hexdigest.return_value = (
+                    '139fc94abd68ab003aed658b32f392d456328fc0c51b6c2581eea441233070d9')
+                metadata.write_text(json.dumps({'uuid': dock.BLUR, 'version': 81}))
+                dock.patch_blur(backup)
+                self.assertEqual(source.read_text(), original)
+                metadata.write_text(json.dumps({'uuid': dock.BLUR, 'version': 80}))
+                dock.patch_blur(backup)
+            dock.patch_blur(backup)
+        self.assertEqual(source.read_text().count('!Main.layoutManager.monitors[this.monitorIndex]'), 1)
+        self.assertEqual((backup / 'blur-my-shell-80' / relative).read_text(), original)
+
     def activation(self, active):
         state = {'enabled-extensions': ['other@example.com', dock.UBUNTU],
                  'disabled-extensions': [dock.DASH, 'disabled@example.com']}

@@ -1,9 +1,13 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
@@ -12,6 +16,22 @@ import {Editor} from './editor.js';
 import {Receiver} from './receiver.js';
 
 const CENTER = Clutter.ActorAlign.CENTER;
+
+function captureScreen(menu) {
+    // Let the compositor remove the popup before Flameshot captures the screen.
+    menu.close(PopupAnimation.NONE);
+    global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+        const launcher = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'flameshot-capture']);
+        try {
+            if (!GLib.find_program_in_path('flameshot'))
+                throw new Error('Install Flameshot with ./setup.sh --only flameshot');
+            Gio.Subprocess.new([launcher], Gio.SubprocessFlags.NONE);
+        } catch (e) {
+            Main.notifyError('Flameshot', e.message);
+        }
+        return GLib.SOURCE_REMOVE;
+    });
+}
 
 // Retain the real toggle, its bindings and GNOME's own network/device menu.
 class Control {
@@ -90,6 +110,7 @@ export default class ControlCenter extends Extension {
         const layout = grid.layout_manager;
         if (!q._system || layout.nColumns !== 2)
             return;
+        grid.add_style_class_name('cc-compact');
         this._settings = this.getSettings();
         this._controls = new Map();
         this._original = grid.get_children();
@@ -125,15 +146,46 @@ export default class ControlCenter extends Extension {
         add('night', q._nightLight.quickSettingsItems[0], 'Night Light', 'night-light-symbolic');
         add('dark', q._darkMode.quickSettingsItems[0], 'Dark Style', 'weather-clear-night-symbolic');
 
-        // Extra controls are available from Add Controls without taking space
-        // or replacing the system's screenshot, settings or lock buttons.
+        // Keep the native actions and their session policy bindings alive
+        // outside the header, even when the user hides their tiles.
+        const header = q._system._systemItem.child;
+        this._headerItems = [];
+        this._extras = [];
+        const actions = [
+            ['screenshot', 'Flameshot', 'screenshooter-symbolic'],
+            ['settings', 'Settings', 'preferences-system-symbolic'],
+            ['lock', 'Lock', 'system-lock-screen-symbolic'],
+        ];
+        header.get_children().forEach((source, index) => {
+            if (!source.has_style_class_name?.('icon-button'))
+                return;
+            const action = actions.find(([key, , icon]) => key === 'settings'
+                ? source._settingsApp?.get_id() === 'org.gnome.Settings.desktop'
+                : source.icon_name === icon);
+            if (!action)
+                return;
+            const [key, title, iconName] = action;
+            const item = new QuickToggle({title, iconName});
+            source.bind_property('visible', item, 'visible', GObject.BindingFlags.SYNC_CREATE);
+            item.connect('clicked', () => {
+                if (key === 'screenshot')
+                    captureScreen(menu);
+                else
+                    source.emit('clicked', 1);
+            });
+            this._headerItems.push({source, index});
+            header.remove_child(source);
+            this._extras.push(item);
+            add(key, item, title, iconName);
+        });
+
         const focus = new QuickToggle({
             title: 'Do Not Disturb', iconName: 'notifications-disabled-symbolic',
             toggleMode: true,
         });
         const notifications = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         notifications.bind('show-banners', focus, 'checked', Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        this._extras = [focus];
+        this._extras.push(focus);
         add('focus', focus, 'Focus', focus.iconName);
         const apps = Shell.AppSystem.get_default();
         for (const [key, label, icon, desktop] of [
@@ -233,6 +285,7 @@ export default class ControlCenter extends Extension {
         this._finish();
         if (this._receiver.item.menu.isOpen)
             this._receiver.item.menu.close(0);
+        grid.remove_style_class_name('cc-compact');
         this._injections.clear();
         grid.layout_manager.nColumns = 2;
         const moved = new Set();
@@ -253,6 +306,9 @@ export default class ControlCenter extends Extension {
         for (const item of this._extras)
             item.destroy();
         this._extras = [];
+        for (const {source, index} of this._headerItems)
+            this._quick._system._systemItem.child.insert_child_at_index(source, index);
+        this._headerItems = [];
         this._receiver.destroy();
         this._receiver = null;
         this._footer.destroy();

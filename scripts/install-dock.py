@@ -2,6 +2,7 @@
 """Install compatible GNOME dock extensions and safely activate them."""
 import argparse
 import ast
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -70,6 +71,61 @@ def install_missing(uuid, shell, backup, minimum=None):
         subprocess.run(['gnome-extensions', 'install', '--force', str(bundle)], check=True)
 
 
+def patch_blur(backup):
+    """Apply only to unmodified files from the user-local Blur my Shell v80."""
+    root = extension_roots()[0] / BLUR
+    metadata = root / 'metadata.json'
+    if not metadata.is_file() or root.is_symlink():
+        return
+    info = json.loads(metadata.read_text())
+    if info.get('uuid') != BLUR or info.get('version') != 80:
+        return
+
+    def update(name, digest, changes):
+        path = root / name
+        if not path.is_file() or path.resolve() != root.resolve() / name:
+            return
+        content = path.read_bytes()
+        if hashlib.sha256(content).hexdigest() != digest:
+            return  # Already fixed or locally modified.
+        text = content.decode()
+        for before, after in changes:
+            if text.count(before) != 1:
+                raise ValueError(f'Uventet innhold i {path}')
+            text = text.replace(before, after)
+        saved = backup / 'blur-my-shell-80' / name
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        if not saved.exists():
+            shutil.copy2(path, saved)
+        with tempfile.TemporaryDirectory(dir=path.parent) as stage:
+            new = Path(stage) / path.name
+            new.write_text(text)
+            shutil.copymode(path, new)
+            new.replace(path)
+        print(f'Oppdaterte Blur my Shell 80 i {name}')
+
+    # A popup's pipeline can change after its monitor has disappeared.
+    update('render/static_blur/static_blur.js',
+           '139fc94abd68ab003aed658b32f392d456328fc0c51b6c2581eea441233070d9', [
+               ('    updateBackground(rebuild = false) {\n',
+                '    updateBackground(rebuild = false) {\n'
+                '        if (!Main.layoutManager.monitors[this.monitorIndex]) {\n'
+                '            this.releaseBackground();\n'
+                '            return;\n'
+                '        }\n'),
+           ])
+    # Upstream fixes aunetx/blur-my-shell#1375 and #1395 for stale panel regions.
+    update('components/panel/panel_background.js',
+           '567d806cccf665fc201f7fc2f2b06f59386aa983d0d999c3acaca95254ab20dd', [
+               ('    panel_box.insert_child_at_index(background_group, 0);',
+                "    background.connect('notify::mapped', () => background_group.invalidate_paint_volume());\n\n"
+                '    panel_box.insert_child_at_index(background_group, 0);'),
+               ('const { panel_box, wrapper, background } = actors.widgets;',
+                'const { panel_box, wrapper, background, background_group } = actors.widgets;'),
+               ('    return true;\n}', '    background_group.invalidate_paint_volume();\n    return true;\n}'),
+           ])
+
+
 def read_array(key):
     result = subprocess.check_output(['gsettings', 'get', 'org.gnome.shell', key], text=True)
     return ast.literal_eval(result.removeprefix('@as ').strip())
@@ -117,6 +173,7 @@ def main():
     shell = re.search(r'\d+', version)[0]
     for uuid in MINIMUM:
         install_missing(uuid, shell, args.backup_dir)
+    patch_blur(args.backup_dir)
     activate()
 
 

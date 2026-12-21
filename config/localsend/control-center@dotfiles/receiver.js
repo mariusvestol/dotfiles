@@ -10,7 +10,7 @@ export class Receiver {
     constructor(dir, menu) {
         const gicon = new Gio.FileIcon({file: dir.get_child('airdrop-symbolic.svg')});
         this.item = new QuickMenuToggle({title: 'AirDrop', gicon});
-        this.item.menu.setHeader(gicon, 'AirDrop', 'LocalSend on your local network');
+        this.item.menu.setHeader(gicon, 'AirDrop', 'LocalSend');
         this.item.menu.addAction('Open LocalSend', () => {
             menu.close();
             const app = Gio.DesktopAppInfo.new('org.localsend.localsend_app.desktop');
@@ -63,7 +63,7 @@ export class Receiver {
         if (!this.item || request !== this._request)
             return;
         this.item.checked = on;
-        this.item.subtitle = on ? 'LocalSend · On' : 'LocalSend · Off';
+        this.item.subtitle = on ? 'On' : 'Off';
         this.item.reactive = true;
     }
 

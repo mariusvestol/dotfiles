@@ -35,6 +35,7 @@ setup_localsend() {
 
     if gnome-shell --version 2>/dev/null | grep -q ' 46\.'; then
         local file
+        link_config "$DOTFILES_DIR/config/bin/flameshot-capture.sh" "$HOME/.local/bin/flameshot-capture"
         for file in "$src/$uuid/"{*.js,*.svg,*.css,metadata.json,schemas/*.xml}; do
             copy_config "$file" "$ext/${file#"$src/$uuid/"}"
         done
