@@ -205,15 +205,19 @@ if name in ('curl', 'gpg'):
     def commands(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()]
 
-    def test_snap_arguments_and_bootstrap_before_downloads(self):
+    def test_apps_install_blender_with_apt_and_skip_empty_snap_list(self):
         self.setup('--only', 'apps')
         commands = self.commands()
         self.assertEqual(commands[0], ['sudo', 'apt-get', 'update'])
         self.assertEqual(commands[1][:4], ['sudo', 'apt-get', 'install', '-y'])
         self.assertIn('curl', commands[1])
-        self.assertIn(['sudo', 'snap', 'install', 'blender', '--classic'], commands)
-        self.assertIn(['sudo', 'snap', 'install', 'todoist'], commands)
-        self.assertFalse(any('--classic' in c and 'apt-get' in c for c in commands))
+        self.assertIn(['sudo', 'apt-get', 'install', '-y', 'blender'], commands)
+        self.assertFalse(any({'snap', 'snapd'} & set(command) for command in commands))
+
+    def test_default_packages_and_apps_skip_firefox_spotify_and_todoist(self):
+        self.setup('--only', 'packages,apps')
+        for command in self.commands():
+            self.assertNotRegex(' '.join(command).lower(), r'firefox|spotify|todoist')
 
     def test_failed_bootstrap_stops_before_downloads(self):
         self.env['TEST_FAIL_UPDATE'] = '1'
@@ -221,8 +225,9 @@ if name in ('curl', 'gpg'):
         self.assertEqual(self.commands(), [['sudo', 'apt-get', 'update']])
 
     def test_dry_run_never_invokes_sudo_or_downloads(self):
-        self.setup('--only', 'apps', '--dry-run')
-        self.assertTrue(all(command[0] == 'snap' for command in self.commands()))
+        result = self.setup('--only', 'apps', '--dry-run')
+        self.assertIn('apt-get install -y blender', result.stdout)
+        self.assertFalse(self.log.exists())
 
     def test_tailscale_installs_official_repository_and_service_without_logging_in(self):
         result = self.setup('--only', 'tailscale')

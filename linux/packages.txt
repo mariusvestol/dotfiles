@@ -11,6 +11,7 @@ flatpak
 g++
 gdb
 git
+gnome-clocks
 gnome-shell-extension-manager
 gnome-shell-extension-prefs
 gnome-tweaks

@@ -45,33 +45,32 @@ add_repository() {
 
 setup_apps() {
     bootstrap
+    run sudo apt-get install -y blender
     local architecture
     architecture="$(dpkg --print-architecture)"
     if [[ "$architecture" == amd64 ]]; then
         install_deb google-chrome 'https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb' chrome
         install_deb code 'https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64' vscode
         install_deb slack 'https://slack.com/api/desktop.latestRelease?arch=x64&variant=deb&redirect=true' slack
-        if ! command -v spotify >/dev/null 2>&1; then
-            add_repository spotify 'https://download.spotify.com/debian/pubkey_5384CE82BA52C83A.asc' \
-                'https://repository.spotify.com stable non-free'
-            run sudo apt-get install -y spotify-client
-        fi
     else
-        warn "Chrome, VS Code, Slack og Spotify-installasjonen støtter foreløpig bare amd64; hopper over på $architecture."
+        warn "Installasjon av Chrome, VS Code og Slack støtter foreløpig bare amd64; hopper over på $architecture."
     fi
     if ! command -v glow >/dev/null 2>&1; then
         add_repository charm 'https://repo.charm.sh/apt/gpg.key' 'https://repo.charm.sh/apt/ * *'
         run sudo apt-get install -y glow
     fi
     local line
-    local -a snap_args=()
-    if ! command -v snap >/dev/null 2>&1; then run sudo apt-get install -y snapd; fi
-    while IFS= read -r line; do
+    local -a snaps=() snap_args=()
+    mapfile -t snaps < <(read_entries "$DOTFILES_DIR/linux/snaps.txt")
+    if ((${#snaps[@]})) && ! command -v snap >/dev/null 2>&1; then
+        run sudo apt-get install -y snapd
+    fi
+    for line in "${snaps[@]}"; do
         read -r -a snap_args <<< "$line"
         if ! command -v snap >/dev/null 2>&1 || ! snap list "${snap_args[0]}" >/dev/null 2>&1; then
             run sudo snap install "${snap_args[@]}"
         fi
-    done < <(read_entries "$DOTFILES_DIR/linux/snaps.txt")
+    done
 
     if command -v code >/dev/null 2>&1 || { "$DRY_RUN" && [[ "$architecture" == amd64 ]]; }; then
         while IFS= read -r line; do

@@ -1,5 +1,5 @@
 [/]
-favorite-apps=['google-chrome.desktop', 'com.microsoft.VSCode.desktop', 'slack.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Music.Mod.desktop']
+favorite-apps=['google-chrome.desktop', 'slack.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Music.Mod.desktop']
 
 [extensions/dash-to-dock]
 apply-custom-theme=true

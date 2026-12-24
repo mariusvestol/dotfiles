@@ -15,7 +15,7 @@ cd dotfiles
 
 Kjør som vanlig bruker. Scriptet bruker sudo til pakker, Tailscale-tjenesten og endrede boot-/innloggingstemaer, og spør før
 GNOME-innstillinger importeres. Pakkeoppsettet retter seg mot Ubuntu 24.04;
-nedlasting av Chrome, VS Code, Slack og Spotify er satt opp for amd64.
+nedlasting av Chrome, VS Code og Slack er satt opp for amd64.
 Dash to Dock og Blur my Shell installeres og aktiveres automatisk. Andre
 utvidelser velges i Extension Manager.
 
@@ -331,15 +331,16 @@ sikkerhetskopien for `config`.
 ## Pakker og GNOME
 
 - `linux/packages.txt`: apt-pakker, én per linje.
-- `linux/snaps.txt`: Snap-pakker, én per linje med eventuelle flagg.
+- `linux/snaps.txt`: Valgfri liste over Snap-pakker, én per linje med eventuelle flagg. Listen er tom som standard.
 - `config/vscode/extensions.txt`: VS Code-utvidelser, én ID per linje.
 - `linux/gnome-extensions.txt`: GNOME-utvidelser; dock og blur håndteres automatisk.
 
 Pakkelistene støtter tomme linjer og kommentarer med `#`.
 Chrome og VS Code hentes fra leverandørene, Slack via lenken til siste deb-utgave.
-Spotify og glow bruker egne apt-nøkler avgrenset med `signed-by`.
+glow bruker en egen apt-nøkkel avgrenset med `signed-by`.
+Firefox, Spotify og Todoist installeres ikke automatisk.
 Eksisterende apper beholdes, også dersom de allerede er installert med Snap.
-Blender og Todoist installeres med Snap.
+Blender installeres med apt fra Ubuntu-arkivet under `apps`-trinnet.
 
 GNOME-filene inneholder et utvalg av innstillingene: tema, norske taster,
 tastemodifikatorer, dock, blur og hurtigtaster. App-grupper fra Vivado,
@@ -409,7 +410,7 @@ Ikke legg inn tokens, SSH-nøkler eller innloggingsdata fra andre konfigurasjons
 
 Kontrollene sjekker Bash-syntaks, ShellCheck når installert, Lua-syntaks og
 deling av Neovim-vinduer når Neovim er installert, og tester JSONC, sikkerhetskopier, symlenker,
-gjentatt kjøring, Snap-flagg, GNOME-stier, temabytte og trygg aktivering av docken. Testene bruker midlertidige mapper
+gjentatt kjøring, Blender-installasjon med apt, GNOME-stier, temabytte og trygg aktivering av docken. Testene bruker midlertidige mapper
 og erstatter nettverk/pakkeinstallasjon med testkommandoer. Med GNOME Terminal og
 Xvfb installert testes også temabytte i allerede åpne terminalvinduer på en isolert
 testskjerm, med kontroll av at programmene fortsetter å kjøre. GitHub Actions kjører

@@ -6,7 +6,7 @@ setup_localsend() {
     local app=org.localsend.localsend_app target="$CONFIG_HOME/systemd/user/$unit"
     local ext="$data/gnome-shell/extensions/$uuid" first=false pkg
     local -a missing=()
-    for pkg in python3 python3-gi curl libgtk-3-0t64 libayatana-appindicator3-1 \
+    for pkg in python3 python3-gi gnome-clocks curl libgtk-3-0t64 libayatana-appindicator3-1 \
         libayatana-ido3-0.4-0 libegl1 libgles2 xdg-user-dirs xdg-utils libglib2.0-bin libgdk-pixbuf2.0-bin; do
         if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -qx 'install ok installed'; then
             missing+=("$pkg")
