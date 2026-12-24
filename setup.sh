@@ -4,18 +4,18 @@ set -Eeuo pipefail
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DRY_RUN=false
 ASSUME_YES=false
-STEPS=(packages apps codex music config terminal gnome keyboard dock flameshot tailscale localsend rice)
+STEPS=(packages apps codex music config terminal gnome keyboard dock flameshot tailscale localsend cmf rice)
 
 usage() {
     cat <<'EOF'
 Bruk: ./setup.sh [--only TRINN,...] [--dry-run] [--yes]
 
-Trinn: packages, apps, codex, music, config, terminal, gnome, keyboard, dock, flameshot, tailscale, localsend, rice (standard: alle)
+Trinn: packages, apps, codex, music, config, terminal, gnome, keyboard, dock, flameshot, tailscale, localsend, cmf, rice (standard: alle)
 Enkeltkomponenter: nvim, tmux, glow, btop
   --only config       Installer innstillinger uten sudo eller nedlasting.
   --only packages    Installer apt-pakker, inkludert Neovim og tmux.
   --only apps        Installer apper, glow, Snap-pakker og VS Code-temaer.
-  --only music       Installer/oppdater din Music-versjon fra main og manglende pakker.
+  --only music       Installer eller oppdater Music og terminalspilleren fra main.
   --only codex       Installer komplett Codex CLI eller reparer gammel dotfiles-installasjon.
   --only rice        Hent siste Ubuntu Rice, GDM-innlogging og Revolve Glitch-boot-tema.
   --only themes      Samme som rice (beholdt for eldre kommandoer).
@@ -25,6 +25,7 @@ Enkeltkomponenter: nvim, tmux, glow, btop
   --only terminal    Installer lys/mørk-bytte for terminal, glow og btop.
   --only flameshot   Installer skjermbildeverktøyet og fysisk venstre Alt+Shift+S.
   --only tailscale   Installer Tailscale og aktiver tailscaled ved oppstart.
+  --only cmf         Slå av medieknappene på parede CMF Buds 2 Plus.
   --only localsend   Installer LocalSend og redigerbare hurtigknapper i GNOME.
   --only nvim,glow,btop  Oppdater bare disse konfigurasjonene.
   --dry-run          Vis planlagte endringer uten å utføre dem.
@@ -50,7 +51,7 @@ while (($#)); do
 done
 for step in "${STEPS[@]}"; do
     case "$step" in
-        packages|apps|codex|music|config|themes|gnome|keyboard|nvim|tmux|glow|btop|terminal|dock|flameshot|tailscale|localsend|rice) ;;
+        packages|apps|codex|music|config|themes|gnome|keyboard|nvim|tmux|glow|btop|terminal|dock|flameshot|tailscale|localsend|cmf|rice) ;;
         *) printf 'Ukjent trinn: %s\n' "$step" >&2; exit 2 ;;
     esac
 done
@@ -77,6 +78,8 @@ source "$DOTFILES_DIR/scripts/rice.sh"
 source "$DOTFILES_DIR/scripts/tailscale.sh"
 # shellcheck source=scripts/localsend.sh
 source "$DOTFILES_DIR/scripts/localsend.sh"
+# shellcheck source=scripts/cmf.sh
+source "$DOTFILES_DIR/scripts/cmf.sh"
 # shellcheck source=scripts/music.sh
 source "$DOTFILES_DIR/scripts/music.sh"
 # shellcheck source=scripts/codex.sh
@@ -85,7 +88,7 @@ trap 'printf "Feil på linje %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 trap cleanup EXIT
 
 # Always run prerequisites before their consumers, regardless of --only order.
-for step in packages apps codex music config nvim tmux glow btop gnome keyboard terminal dock flameshot tailscale localsend themes rice; do
+for step in packages apps codex music config nvim tmux glow btop gnome keyboard terminal dock flameshot tailscale localsend cmf themes rice; do
     selected=false
     for requested in "${STEPS[@]}"; do
         if [[ "$requested" == "$step" ]]; then selected=true; break; fi

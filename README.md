@@ -6,6 +6,9 @@ versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
 ## Kom i gang
 
+På en ny Ubuntu 24.04-installasjon åpner du en terminal i GNOME.
+Mangler Git, kjør `sudo apt update && sudo apt install git` først.
+
 ```bash
 git clone https://github.com/mariusvestol/dotfiles.git
 cd dotfiles
@@ -13,9 +16,9 @@ cd dotfiles
 ./setup.sh
 ```
 
-Kjør som vanlig bruker. Scriptet bruker sudo til pakker, Tailscale-tjenesten og endrede boot-/innloggingstemaer, og spør før
-GNOME-innstillinger importeres. Pakkeoppsettet retter seg mot Ubuntu 24.04;
-nedlasting av Chrome, VS Code og Slack er satt opp for amd64.
+Kjør som vanlig bruker. Skriptet bruker sudo til pakker, Tailscale-tjenesten og endrede boot- og innloggingstemaer.
+Svar ja til importen av GNOME-innstillinger for å få det lagrede skrivebordet.
+Nedlasting av Chrome, VS Code og Slack er satt opp for amd64.
 Dash to Dock og Blur my Shell installeres og aktiveres automatisk. Andre
 utvidelser velges i Extension Manager.
 
@@ -29,10 +32,10 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend og Ubuntu Rice**,
+Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend, CMF og Ubuntu Rice**,
 og installerer **Codex CLI** hvis det mangler eller reparerer den gamle dotfiles-installasjonen.
 Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
-WhiteSur-ikoner, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
+WhiteSur-ikoner og musepekere, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
 kjøres ikke på nytt. Programmene Neovim,
 glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
 Eksisterende konfigurasjoner sikkerhetskopieres før de erstattes.
@@ -49,6 +52,7 @@ Du kan også velge én eller flere deler:
 ./update.sh --only flameshot
 ./update.sh --only tailscale
 ./update.sh --only localsend
+./update.sh --only cmf
 ./update.sh --only flameshot,tailscale
 ./update.sh --only rice
 ./update.sh --only music
@@ -82,7 +86,8 @@ Dette skjer ved vanlig `./update.sh`; `./update.sh --only keyboard` gjør bare d
 ./setup.sh --only config            # Koble til innstillingene, uten sudo/nett
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
-./setup.sh --only music             # Din Music-fork fra main og nødvendige pakker
+./setup.sh --only music             # Music, terminalspilleren og byggeverktøy
+./setup.sh --only cmf               # Medieknapper på CMF Buds 2 Plus
 ./setup.sh --only codex             # Installer komplett Codex eller reparer gammel dotfiles-utgave
 ./setup.sh --only keyboard          # Windows/Super-oversikt og Alt/Ctrl-oppsett
 ./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
@@ -221,9 +226,16 @@ hjelpeprogrammer i dotfiles-pakken repareres ved neste kjøring. Ingen `--no-dae
 `./setup.sh` og `./update.sh` installerer din versjon fra
 [gnome-music/main](https://github.com/mariusvestol/gnome-music/tree/main).
 Bruk `./update.sh --only music` for å oppdatere bare Music. Hver kjøring henter
-siste `main` og kjører appens `install.sh`. Dermed følger også nye
+siste `main` og kjører appens `install.sh --with-terminal`. Dermed følger også nye
 installasjonsregler og avhengigheter med uten endringer i dotfiles.
 Sudo brukes bare når nødvendige Ubuntu-pakker mangler. Det er ingen tidsstyrt oppdatering.
+
+Åpne **Music** fra startmenyen eller skriv `music` i terminalen.
+Begge bruker samme avspillingsmotor. Første bygg laster ned Rust-avhengigheter
+og kan ta noen minutter. Installasjonen bruker Rust og Cargo 1.88 eller nyere
+hvis de finnes, ellers installerer den `cargo-1.91` fra Ubuntu.
+Hvis `~/.local/bin` er ny, kan du bruke `~/.local/bin/music` frem til neste innlogging.
+På en ny disk må du overføre musikken, lydbøkene og personlige bibliotekdata separat.
 
 Appen kjøres fra `.app-repos/gnome-music`, som holdes utenfor dotfiles-historikken.
 Behold denne mappen; startmenyen peker på den. En eventuell utviklingskopi i
@@ -232,12 +244,25 @@ til Music-repoets `main`. Oppdateringen stopper ved lokale endringer, egne commi
 eller avvikende historikk i den administrerte kopien. `DOTFILES_MUSIC_REPOSITORY`
 kan overstyre repo-adressen; grenen er alltid `main`.
 
-App-ID-en er fortsatt `org.gnome.Music.Mod`, så eksisterende lyd- og fargevalg
-beholdes. Musikkfiler og spillelister endres ikke av installasjonen.
+Ved første installasjon i GNOME med tom Music-profil brukes [lagrede innstillinger](gnome/music.dconf)
+for oransje aksent i lys og mørk modus, equalizer og 8,7 sekunders overgang mellom sanger.
+App-ID-en er fortsatt `org.gnome.Music.Mod`. Eksisterende lyd- og fargevalg beholdes.
+Musikkfiler og spillelister endres ikke av installasjonen.
 En tidligere startmenyoppføring sikkerhetskopieres i
 `~/.local/state/gnome-music-mod/backups/` før den erstattes. En ny kjøring
 reparerer også manglende ressurser, ikoner eller startmenyoppføring.
 Åpne Music på nytt etter en oppdatering for å bruke den nye versjonen.
+
+## CMF Buds 2 Plus
+
+Par proppene på vanlig måte i Ubuntu. Brukertjenesten `cmf-media-keys.service`
+lytter etter Bluetooth-hendelser og kobler fra fjernstyring av avspilling (AVRCP)
+for alle parede enheter med modellnavnet `CMF Buds 2 Plus`. Lydprofilen beholdes.
+Bluetooth-adresser og paringsnøkler lagres lokalt på hver maskin.
+
+Vil du bruke medieknappene igjen, kjør
+`systemctl --user disable --now cmf-media-keys.service` og koble proppene til på nytt.
+Senere oppdateringer beholder dette valget.
 
 ## Ubuntu Rice fra eget repo
 
@@ -246,6 +271,9 @@ reparerer også manglende ressurser, ikoner eller startmenyoppføring.
 kjører `rice/install.sh`. Temaer, bakgrunner og installasjonsregler vedlikeholdes
 der. Nye endringer blir med neste gang `update.sh` kjøres, uten endring i dette repoet.
 Det er ingen tidsstyrt oppdatering. Uendret installert revisjon bygges ikke på nytt.
+
+Første gang Rice installeres via dotfiles, erstattes standardparet WhiteSur Nord
+med **Kobberspor 32:9** for lys og mørk modus. Vanlige oppdateringer beholder motivet du har valgt.
 
 Rice installerer og aktiverer også mikrofonutvidelsen som lar GNOMEs knapp og
 volumskyver følge valgt WirePlumber-mikrofon på GNOME 46. `pipewire-bin` installeres

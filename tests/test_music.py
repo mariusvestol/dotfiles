@@ -55,6 +55,14 @@ class MusicUpdateTests(Sandbox):
         self.assertIn('Lokale endringer', self.update(success=False).stderr)
         self.assertEqual(local.read_text(), '# personal work\n')
 
+    def test_music_includes_terminal_on_first_install_and_update(self):
+        self.installer.write_text('printf "%s\\n" "$@" >> "$HOME/args"\n')
+        self.git(self.upstream, 'commit', '-am', 'Record installer arguments')
+        self.update()
+        self.update()
+        self.assertEqual((self.user_home / 'args').read_text().splitlines(),
+                         ['--with-terminal', '--with-terminal'])
+
     def test_unpublished_commits_are_preserved_and_not_installed(self):
         self.update()
         (self.checkout / 'install.sh').write_text('exit 99\n')

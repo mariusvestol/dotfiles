@@ -44,5 +44,12 @@ setup_rice() {
     fi
     log "Ubuntu Rice: $branch ($(git -C "$checkout" rev-parse --short HEAD))"
     [[ -f "$checkout/rice/install.sh" ]] || die 'Ubuntu Rice-repoet mangler rice/install.sh.'
+    local first_install=false
+    if [[ ! -e "${XDG_STATE_HOME:-$HOME/.local/state}/whitesur-rice/revision" ]]; then
+        first_install=true
+    fi
     run bash "$checkout/rice/install.sh"
+    if "$first_install"; then
+        /usr/bin/python3 "$DOTFILES_DIR/scripts/first-background.py"
+    fi
 }

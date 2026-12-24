@@ -89,6 +89,7 @@ class LocalSendTests(unittest.TestCase):
         subprocess.run(activate, env=env, check=True)
         read = ['gsettings', 'get', schema, 'layout']
         saved = json.loads((CONFIG / 'layout.json').read_text())
+        self.assertIn('clock', saved)
         self.assertEqual(subprocess.check_output(read, env=env, text=True).strip(), repr(saved))
         custom = "['screenshot', 'settings:wide', 'lock']"
         subprocess.run(['gsettings', 'set', schema, 'layout', custom], env=env, check=True)

@@ -23,6 +23,86 @@ theme = load('theme_sync', 'config/bin/desktop-theme-sync.py')
 dock = load('install_dock', 'scripts/install-dock.py')
 profiles = load('terminal_profiles', 'scripts/install-terminal-profiles.py')
 flameshot = load('install_flameshot', 'scripts/install-flameshot.py')
+cmf = load('cmf', 'config/bin/cmf-media-keys.py')
+background = load('first_background', 'scripts/first-background.py')
+
+
+class FreshDesktopTests(Sandbox):
+    def test_cmf_only_disconnects_paired_target_playback_controls(self):
+        device = mock.Mock()
+        props = mock.Mock()
+        for name, paired, connected in [('Headphones', True, True),
+                                        ('CMF Buds 2 Plus', False, True),
+                                        ('CMF Buds 2 Plus', True, False),
+                                        ('CMF Buds 2 Plus', True, True)]:
+            props.GetAll.return_value = {'Name': name, 'Paired': paired}
+            props.Get.return_value = connected
+            cmf.disable_controls(device, props)
+        self.assertEqual(device.method_calls, [mock.call.DisconnectProfile(
+            '0000110e-0000-1000-8000-00805f9b34fb',
+            dbus_interface='org.bluez.Device1', timeout=5)])
+
+    def test_cmf_update_does_not_reenable_disabled_service(self):
+        for name, command in [('systemctl', 'echo "$*" >> "$HOME/commands"'),
+                              ('dpkg-query', 'printf installed')]:
+            tool = self.root / name
+            tool.write_text('#!/bin/bash\n' + command + '\n')
+            tool.chmod(0o755)
+        self.env['PATH'] = str(self.root) + os.pathsep + self.env['PATH']
+        self.setup('--only', 'cmf')
+        self.setup('--only', 'cmf')
+        script = self.user_home / '.local/lib/cmf-media-keys.py'
+        script.write_text('old')
+        self.setup('--only', 'cmf')
+        self.assertEqual(script.read_bytes(), (ROOT / 'config/bin/cmf-media-keys.py').read_bytes())
+        self.assertEqual((self.user_home / 'commands').read_text().splitlines(), [
+            '--user daemon-reload', '--user enable --now cmf-media-keys.service',
+            '--user daemon-reload', '--user try-restart cmf-media-keys.service'])
+
+    def test_background_requires_both_files_and_unchanged_default_pair(self):
+        folder = self.user_home
+        settings = mock.Mock()
+        values = {key: (folder / f'WhiteSur-nord-{mode}.png').as_uri()
+                  for key, mode in [('picture-uri', 'light'), ('picture-uri-dark', 'dark')]}
+        settings.get_string.side_effect = values.get
+        light = folder / 'Kobberspor-ultrawide-light.png'
+        dark = folder / 'Kobberspor-ultrawide-dark.png'
+        light.touch()
+        background.select_pair(folder, settings)
+        dark.touch()
+        with mock.patch.dict(values, {'picture-uri-dark': 'file:///custom.png'}):
+            background.select_pair(folder, settings)
+        settings.set_string.assert_not_called()
+        background.select_pair(folder, settings)
+        self.assertEqual(settings.set_string.call_args_list, [
+            mock.call('picture-uri', light.as_uri()), mock.call('picture-uri-dark', dark.as_uri())])
+        settings.apply.assert_called_once()
+
+    def test_cursor_install_repairs_partial_copy_and_keeps_symlinks(self):
+        target = self.user_home / '.local/share/icons/WhiteSur-cursors'
+        target.mkdir(parents=True)
+        (target / 'index.theme').write_text('incomplete')
+        command = r'''
+            DRY_RUN=false
+            source scripts/common.sh
+            source scripts/dock.sh
+            trap cleanup EXIT
+            git() {
+                if [[ $1 == init ]]; then mkdir -p "$3/dist/cursors"; fi
+                if [[ $3 == checkout ]]; then
+                    echo ok > "$2/dist/index.theme"
+                    echo cursor > "$2/dist/cursors/left_ptr"
+                    ln -s left_ptr "$2/dist/cursors/default"
+                fi
+            }
+            install_whitesur_cursors
+            git() { exit 42; }
+            install_whitesur_cursors
+        '''
+        subprocess.run(['bash', '-ec', command], cwd=ROOT, env=self.env, check=True)
+        self.assertTrue((target / 'cursors/default').is_symlink())
+        backups = self.user_home / '.local/state/dotfiles/backups'
+        self.assertEqual([p.read_text() for p in backups.rglob('index.theme')], ['incomplete'])
 
 
 class TargetedUpdateTests(Sandbox):
@@ -277,7 +357,7 @@ class FlameshotTests(Sandbox):
         with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(helper, 'urlopen') as network:
             helper.install_missing(flameshot.NO_FLASH, '46', self.root / 'backup', minimum=1)
             network.assert_not_called()
-        self.assertEqual(helper.MINIMUM, {dock.DASH: 111, dock.BLUR: 78})
+        self.assertEqual(helper.MINIMUM, {dock.DASH: 111, dock.BLUR: 80})
 
     @unittest.skipUnless(Path('/usr/share/applications/org.flameshot.Flameshot.desktop').is_file(),
                          'Flameshot desktop entry is needed for the installation check')
@@ -466,6 +546,8 @@ class RiceUpdateTests(Sandbox):
         git('commit', '-m', 'First installer')
         target = self.root / 'dotfiles'
         target.mkdir()
+        (target / 'scripts').mkdir()
+        shutil.copy(ROOT / 'scripts/first-background.py', target / 'scripts')
         env = {**self.env, 'DOTFILES_DIR': str(target), 'DOTFILES_RICE_REPOSITORY': upstream.as_uri(),
                'DBUS_SESSION_BUS_ADDRESS': 'unused-in-fixture', 'DRY_RUN': 'false'}
         command = ['bash', '-euc', 'source "$1"; source "$2"; setup_rice', 'rice-test',

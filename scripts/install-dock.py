@@ -18,7 +18,7 @@ DASH = 'dash-to-dock@micxgx.gmail.com'
 BLUR = 'blur-my-shell@aunetx'
 UBUNTU = 'ubuntu-dock@ubuntu.com'
 # Versions of the saved settings; newer compatible installations are preserved.
-MINIMUM = {DASH: 111, BLUR: 78}
+MINIMUM = {DASH: 111, BLUR: 80}
 BASE = 'https://extensions.gnome.org'
 
 

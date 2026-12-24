@@ -17,6 +17,28 @@ def put(schema, key, value):
     subprocess.run(['gsettings', 'set', schema, key, repr(value)], check=True)
 
 
+def seed_music():
+    subprocess.run(['bash', '-euc', 'DOTFILES_DIR=$1; source "$1/scripts/music.sh"; seed_music_settings',
+                    'music-settings', str(ROOT)], check=True)
+
+
+music = '/org/gnome/Music/Mod/'
+seed_music()
+assert subprocess.check_output(['dconf', 'read', music + 'accent-color-light'], text=True).strip() == "'#ffbe6f'"
+assert subprocess.check_output(['dconf', 'read', music + 'equalizer-enabled'], text=True).strip() == 'true'
+subprocess.run(['dconf', 'write', music + 'accent-color-light', "'#123456'"], check=True)
+seed_music()
+assert subprocess.check_output(['dconf', 'read', music + 'accent-color-light'], text=True).strip() == "'#123456'"
+
+for name in ('shell.dconf', 'dock.dconf'):
+    snapshot = (ROOT / 'gnome' / name).read_bytes()
+    subprocess.run(['dconf', 'load', '/org/gnome/shell/'], input=snapshot, check=True)
+    blur = '/org/gnome/shell/extensions/blur-my-shell/'
+    for key, value in [('settings-version', '15'), ('dash-to-dock/style-dash-to-dock', '2'),
+                       ('popup/preserve-shell-theme', 'true')]:
+        assert subprocess.check_output(['dconf', 'read', blur + key], text=True).strip() == value
+
+
 def profile(identifier):
     return f'org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:{identifier}/'
 

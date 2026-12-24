@@ -4,8 +4,8 @@ setup_music() {
     local repository="${DOTFILES_MUSIC_REPOSITORY:-https://github.com/mariusvestol/gnome-music.git}"
     local checkout="$DOTFILES_DIR/.app-repos/gnome-music"
     if "$DRY_RUN"; then
-        log "Hent siste main fra $repository og kjør install.sh"
-        log 'Installer din Music-versjon med kø, equalizer og egne farger; sudo brukes bare til manglende pakker'
+        log "Hent siste main fra $repository og kjør install.sh --with-terminal"
+        log 'Installer Music, terminalkommandoen music og byggeverktøy for Rust og C'
         return
     fi
     require_command git
@@ -23,5 +23,18 @@ setup_music() {
     fi
     log "Music: main ($(git -C "$checkout" rev-parse --short HEAD))"
     [[ -f "$checkout/install.sh" ]] || die 'Music-repoet mangler install.sh.'
-    run bash "$checkout/install.sh"
+    local launcher="${XDG_DATA_HOME:-$HOME/.local/share}/applications/org.gnome.Music.Mod.desktop"
+    local fresh=false
+    if [[ ! -e "$launcher" ]]; then fresh=true; fi
+    run bash "$checkout/install.sh" --with-terminal
+    if "$fresh" && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+        seed_music_settings
+    fi
+}
+
+seed_music_settings() {
+    local path=/org/gnome/Music/Mod/ existing
+    if command -v dconf >/dev/null && existing="$(dconf list "$path")" && [[ -z "$existing" ]]; then
+        dconf load "$path" < "$DOTFILES_DIR/gnome/music.dconf"
+    fi
 }

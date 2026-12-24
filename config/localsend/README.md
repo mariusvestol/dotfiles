@@ -61,6 +61,6 @@ TCP og UDP 53317 som standard. Installasjonen endrer ingen brannmurregler.
 Programarkivet verifiseres med SHA-256 og pakkes ut under
 `~/.local/opt/localsend`. Innstillinger, historikk og enhetsnøkler forblir lokale.
 Knappene lagres i GSettings under `org.gnome.shell.extensions.dotfiles-control-center`.
-På en ny maskin brukes [layout.json](layout.json) én gang. Senere oppdateringer
+På en ny maskin brukes [det lagrede oppsettet med klokken](layout.json) én gang. Senere oppdateringer
 beholder oppsettet du har valgt i menyen. **Reset** gir standardoppsettet
 med Wi-Fi, Bluetooth, AirDrop og flymodus øverst.

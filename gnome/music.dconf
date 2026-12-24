@@ -1,0 +1,7 @@
+[/]
+accent-color-light='#ffbe6f'
+accent-color-dark='#ffbe6f'
+equalizer-enabled=true
+equalizer-bands=[7.741935483870968, 12.0, 4.4516129032258078, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+equalizer-preamp=-12.0
+crossfade-seconds=8.7058823529411757
