@@ -32,7 +32,7 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend, CMF og Ubuntu Rice**,
+Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend og Ubuntu Rice**,
 og installerer **Codex CLI** hvis det mangler eller reparerer den gamle dotfiles-installasjonen.
 Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
 WhiteSur-ikoner og musepekere, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
@@ -52,7 +52,6 @@ Du kan også velge én eller flere deler:
 ./update.sh --only flameshot
 ./update.sh --only tailscale
 ./update.sh --only localsend
-./update.sh --only cmf
 ./update.sh --only flameshot,tailscale
 ./update.sh --only rice
 ./update.sh --only music
@@ -87,7 +86,6 @@ Dette skjer ved vanlig `./update.sh`; `./update.sh --only keyboard` gjør bare d
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
 ./setup.sh --only music             # Music, terminalspilleren og byggeverktøy
-./setup.sh --only cmf               # Medieknapper på CMF Buds 2 Plus
 ./setup.sh --only codex             # Installer komplett Codex eller reparer gammel dotfiles-utgave
 ./setup.sh --only keyboard          # Windows/Super-oversikt og Alt/Ctrl-oppsett
 ./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
@@ -252,17 +250,6 @@ En tidligere startmenyoppføring sikkerhetskopieres i
 `~/.local/state/gnome-music-mod/backups/` før den erstattes. En ny kjøring
 reparerer også manglende ressurser, ikoner eller startmenyoppføring.
 Åpne Music på nytt etter en oppdatering for å bruke den nye versjonen.
-
-## CMF Buds 2 Plus
-
-Par proppene på vanlig måte i Ubuntu. Brukertjenesten `cmf-media-keys.service`
-lytter etter Bluetooth-hendelser og kobler fra fjernstyring av avspilling (AVRCP)
-for alle parede enheter med modellnavnet `CMF Buds 2 Plus`. Lydprofilen beholdes.
-Bluetooth-adresser og paringsnøkler lagres lokalt på hver maskin.
-
-Vil du bruke medieknappene igjen, kjør
-`systemctl --user disable --now cmf-media-keys.service` og koble proppene til på nytt.
-Senere oppdateringer beholder dette valget.
 
 ## Ubuntu Rice fra eget repo
 

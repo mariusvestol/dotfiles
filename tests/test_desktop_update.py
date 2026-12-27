@@ -23,42 +23,10 @@ theme = load('theme_sync', 'config/bin/desktop-theme-sync.py')
 dock = load('install_dock', 'scripts/install-dock.py')
 profiles = load('terminal_profiles', 'scripts/install-terminal-profiles.py')
 flameshot = load('install_flameshot', 'scripts/install-flameshot.py')
-cmf = load('cmf', 'config/bin/cmf-media-keys.py')
 background = load('first_background', 'scripts/first-background.py')
 
 
 class FreshDesktopTests(Sandbox):
-    def test_cmf_only_disconnects_paired_target_playback_controls(self):
-        device = mock.Mock()
-        props = mock.Mock()
-        for name, paired, connected in [('Headphones', True, True),
-                                        ('CMF Buds 2 Plus', False, True),
-                                        ('CMF Buds 2 Plus', True, False),
-                                        ('CMF Buds 2 Plus', True, True)]:
-            props.GetAll.return_value = {'Name': name, 'Paired': paired}
-            props.Get.return_value = connected
-            cmf.disable_controls(device, props)
-        self.assertEqual(device.method_calls, [mock.call.DisconnectProfile(
-            '0000110e-0000-1000-8000-00805f9b34fb',
-            dbus_interface='org.bluez.Device1', timeout=5)])
-
-    def test_cmf_update_does_not_reenable_disabled_service(self):
-        for name, command in [('systemctl', 'echo "$*" >> "$HOME/commands"'),
-                              ('dpkg-query', 'printf installed')]:
-            tool = self.root / name
-            tool.write_text('#!/bin/bash\n' + command + '\n')
-            tool.chmod(0o755)
-        self.env['PATH'] = str(self.root) + os.pathsep + self.env['PATH']
-        self.setup('--only', 'cmf')
-        self.setup('--only', 'cmf')
-        script = self.user_home / '.local/lib/cmf-media-keys.py'
-        script.write_text('old')
-        self.setup('--only', 'cmf')
-        self.assertEqual(script.read_bytes(), (ROOT / 'config/bin/cmf-media-keys.py').read_bytes())
-        self.assertEqual((self.user_home / 'commands').read_text().splitlines(), [
-            '--user daemon-reload', '--user enable --now cmf-media-keys.service',
-            '--user daemon-reload', '--user try-restart cmf-media-keys.service'])
-
     def test_background_requires_both_files_and_unchanged_default_pair(self):
         folder = self.user_home
         settings = mock.Mock()
