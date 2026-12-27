@@ -22,15 +22,19 @@ Nedlasting av Chrome, VS Code og Slack er satt opp for amd64.
 Dash to Dock og Blur my Shell installeres og aktiveres automatisk. Andre
 utvidelser velges i Extension Manager.
 
-## Oppdater bare det som manglet
+## Oppdater alt
 
-Fra repoets mappe, i en GNOME-terminal:
+Etter førstegangsinstallasjonen trenger du bare én kommando fra dotfiles-mappen i GNOME.
 
 ```bash
-git pull --ff-only
-./update.sh --dry-run
 ./update.sh
 ```
+
+Skriptet henter først siste `main` fra dotfiles-repoets `origin` og kjører den nye
+versjonen med en gang. Det bruker bare fast-forward. På en annen gren, ved
+lokale endringer i versjonerte filer eller ved egne commits stopper det før
+innstillingene endres. En eldre klone uten denne funksjonen trenger
+`git pull --ff-only` én siste gang.
 
 Dette oppdaterer **Music, GeoGebra, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend og Ubuntu Rice**,
 og installerer **Codex CLI** hvis det mangler eller reparerer den gamle dotfiles-installasjonen.
@@ -40,23 +44,8 @@ kjøres ikke på nytt. Programmene Neovim,
 glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
 Eksisterende konfigurasjoner sikkerhetskopieres før de erstattes.
 
-Du kan også velge én eller flere deler:
-
-```bash
-./update.sh --only dock
-./update.sh --only nvim,glow,btop
-./update.sh --only terminal
-./update.sh --only tmux
-./update.sh --only codex
-./update.sh --only keyboard
-./update.sh --only flameshot
-./update.sh --only tailscale
-./update.sh --only localsend
-./update.sh --only flameshot,tailscale
-./update.sh --only rice
-./update.sh --only music
-./update.sh --only geogebra
-```
+Forhåndsvisning med `./update.sh --dry-run` og valg av enkelttrinn med
+`--only` bruker den lokale versjonen av dotfiles uten å hente ny kode til selve repoet.
 
 [Control Center og LocalSend](config/localsend/README.md) gir redigerbare hurtigknapper
 og mottak fra iPhone i GNOME 46. LocalSend starter skjult ved innlogging.
