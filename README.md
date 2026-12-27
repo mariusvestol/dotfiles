@@ -1,6 +1,6 @@
 # Dotfiles
 
-Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Codex CLI, Music, LocalSend, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
+Mitt Ubuntu-oppsett for Neovim, tmux, glow, btop, Codex CLI, Music, GeoGebra, LocalSend, Flameshot, Tailscale, VS Code og GNOME med Ubuntu Rice.
 Konfigurasjonene er hentet fra maskinen min. Neovim-pluginene er låst til
 versjoner som fungerer med Neovim 0.9.5 i Ubuntu 24.04.
 
@@ -32,9 +32,9 @@ git pull --ff-only
 ./update.sh
 ```
 
-Dette oppdaterer **Music, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend og Ubuntu Rice**,
+Dette oppdaterer **Music, GeoGebra, Neovim, tmux, glow, btop, tastatur, terminal, dock, Flameshot, Tailscale, LocalSend og Ubuntu Rice**,
 og installerer **Codex CLI** hvis det mangler eller reparerer den gamle dotfiles-installasjonen.
-Det henter siste `main` fra Music- og Ubuntu Rice-repoene og installerer manglende dock-utvidelser,
+Det sjekker `main` for Music og Ubuntu Rice og `master` for GeoGebra. Det installerer manglende dock-utvidelser,
 WhiteSur-ikoner og musepekere, Flameshot, Tailscale, Music-avhengigheter og byggeverktøy. Den store apt-/Snap-listen
 kjøres ikke på nytt. Programmene Neovim,
 glow og btop må allerede være installert; `packages` og `apps` brukes på en ny maskin.
@@ -55,6 +55,7 @@ Du kan også velge én eller flere deler:
 ./update.sh --only flameshot,tailscale
 ./update.sh --only rice
 ./update.sh --only music
+./update.sh --only geogebra
 ```
 
 [Control Center og LocalSend](config/localsend/README.md) gir redigerbare hurtigknapper
@@ -86,6 +87,7 @@ Dette skjer ved vanlig `./update.sh`; `./update.sh --only keyboard` gjør bare d
 ./setup.sh --only packages          # apt-verktøy, inkludert Neovim og tmux
 ./setup.sh --only apps              # Desktop-apper, glow, Snap og VS Code-temaer
 ./setup.sh --only music             # Music, terminalspilleren og byggeverktøy
+./setup.sh --only geogebra          # GeoGebra Discovery med tilpasset CAS og ikon
 ./setup.sh --only codex             # Installer komplett Codex eller reparer gammel dotfiles-utgave
 ./setup.sh --only keyboard          # Windows/Super-oversikt og Alt/Ctrl-oppsett
 ./setup.sh --only rice              # Siste Ubuntu Rice, GTK-temaer og bakgrunnspar
@@ -118,6 +120,7 @@ programmer som finnes, men verifiserer ikke at eksterne nedlastinger virker.
 | Tailscale | `scripts/tailscale.sh` | Offisiell apt-pakke og systemtjenesten `tailscaled` |
 | Codex CLI | `scripts/codex.sh`, `scripts/install-codex.py` | Komplett pakke i `$XDG_DATA_HOME/dotfiles/codex/` og symlenke `~/.local/bin/codex` |
 | Music | Separat `gnome-music`-repo, grenen `main` | Din Music-app, med kø, equalizer og egne fargeinnstillinger |
+| GeoGebra | Separat `geogebra`-repo, grenen `master`, og `config/geogebra/` | Debian-pakken `geogebra-discovery`, ikon, startmeny og filtyper |
 | Ubuntu Rice | Separat `whitesur-rice`-repo, grenen `main` | GTK, Chrome, GDM-innlogging, bakgrunnspar og Revolve Glitch-boot-tema |
 | Git | `config/.gitconfig` | Manglende navn/e-post legges til i global Git-konfigurasjon |
 | VS Code | `config/vscode/` | Temainnstillinger flettes inn; temautvidelser installeres av `apps` |
@@ -218,6 +221,28 @@ Ubuntus standard `~/.profile` legger til denne mappen ved neste innlogging.
 Logg inn ved første oppstart på den nye maskinen; innlogging og tokens synkroniseres ikke.
 Gjentatt kjøring beholder en komplett Codex-versjon uten ny nedlasting. Manglende
 hjelpeprogrammer i dotfiles-pakken repareres ved neste kjøring. Ingen `--no-daemon`-omvei trengs.
+
+## GeoGebra Discovery fra egen fork
+
+`./setup.sh` og `./update.sh` følger [geogebra/master](https://github.com/mariusvestol/geogebra/tree/master).
+Bruk `./update.sh --only geogebra` for bare denne appen. Åpne **Geogebra** i
+startmenyen, eller kjør `geogebra-discovery`. Du får samme ikon, rettelsen for
+døde taster og redigering av eksponenter direkte i CAS som på referanse-PC-en.
+GNOME registrerer appen for `.ggb` og `.ggt` og skjuler den doble menyoppføringen.
+Nye profiler hopper over innloggingsvinduet. Eksisterende Java-innstillinger,
+innlogginger og dokumenter beholdes lokalt.
+
+På Ubuntu 24.04 (amd64 og arm64) bygger skriptet pakken i en midlertidig mappe.
+Det verifiserer SHA-256 for [grunnpakken](https://github.com/kovzol/geogebra/releases/tag/v5.0.641.0-2026Dec22),
+kompilerer endrede Java-filer for skrivebordsappen med OpenJDK 21 og legger
+inn startskriptet og ikonet fra forken. Sudo brukes til manglende pakker og
+installasjon av den ferdige `.deb`-filen. Utviklingskopien i `~/geogebra` brukes ikke.
+
+Referanseversjonen `+mv2` gjenkjennes direkte. Senere bygg får Git-revisjonen
+i versjonsnummeret. Når samme revisjon er installert,
+oppdateres bare skrivebordsoppsettet. Ved bytte av grunnversjon eller endringer
+utenfor den støttede Java-koden kan [byggeskriptet](scripts/build-geogebra.py)
+trenge en oppdatering.
 
 ## Music fra eget repo
 

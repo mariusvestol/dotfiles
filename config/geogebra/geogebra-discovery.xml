@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.geogebra.file">
+    <comment>GeoGebra document</comment>
+    <comment xml:lang="nb">GeoGebra-dokument</comment>
+    <glob pattern="*.ggb"/>
+    <sub-class-of type="application/zip"/>
+  </mime-type>
+  <mime-type type="application/vnd.geogebra.tool">
+    <comment>GeoGebra tool</comment>
+    <comment xml:lang="nb">GeoGebra-verktøy</comment>
+    <glob pattern="*.ggt"/>
+    <sub-class-of type="application/zip"/>
+  </mime-type>
+</mime-info>

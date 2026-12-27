@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Name=Geogebra
+Comment=An experimental version of GeoGebra
+TryExec=/usr/bin/geogebra-discovery
+Exec=/usr/bin/geogebra-discovery %F
+Icon=geogebra-discovery-apt
+Terminal=false
+Type=Application
+Categories=Education;Math;
+Keywords=Geometry;Algebra;CAS;Geometri;Matematikk;
+Comment[nb]=Utforsk geometri, algebra og matematiske bevis
+MimeType=application/vnd.geogebra.file;application/vnd.geogebra.tool;
+StartupWMClass=org-geogebra-desktop-GeoGebra3D
